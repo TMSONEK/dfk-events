@@ -1,6 +1,6 @@
-# DFK Events – Mailtexte (Entwurf)
+# DFK Events – Mailtexte
 
-Stand: 18.11.2026 · Status: **Entwurf, wartet auf Freigabe** (O8)
+Stand: 17.12.2026 · Status: **Freigegeben (Captain, 17.12.2026)** (O8)
 
 Reine Textmails an die anmeldende Person. Gespeichert in `wp_dfk_settings` (ADR 0010), pflegbar über das CRM.
 
@@ -59,7 +59,7 @@ vielen Dank für Ihr Interesse. Die Veranstaltung ist derzeit ausgebucht. Wir ha
 Personen auf der Warteliste:
 {teilnehmerliste}
 
-Sobald ein Platz frei wird, melden wir uns bei Ihnen. Ihre Anmeldung ist erst mit dieser Nachricht verbindlich.
+Sobald ein Platz frei wird, melden wir uns bei Ihnen. Verbindlich ist Ihre Anmeldung erst, wenn wir Ihnen den Platz bestätigt haben.
 
 Mit freundlichen Grüßen
 Ihr DFK – Verband für Fach- und Führungskräfte e.V.

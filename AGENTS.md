@@ -12,7 +12,7 @@ Das Plugin wird ausschließlich intern vom DFK genutzt (kein kommerzielles oder 
 
 Die Entwicklung erfolgt zunächst für die Testumgebung `dev.dfk.eu`.
 
-**Projektziel:** Produktivsetzung bis Ende Dezember 2026, vorbehaltlich erfolgreicher Tests und Datenmigration.
+**Projektziel:** Produktivsetzung bis Ende Januar 2027, vorbehaltlich erfolgreicher Tests.
 
 ## 2. Rolle des Coding Agents
 
@@ -338,17 +338,18 @@ Keine eigenmächtigen Pushes, Deployments oder Datenbankänderungen ohne Freigab
 
 ## 17. Aktueller Projektstatus
 
-**Phase: Architektur und Anforderungsdefinition**
+**Phase: Umsetzung, Etappe 1** (`docs/umsetzungsplan.md`)
 
 Entscheidungen sind in `docs/architektur.md` (Abschnitt 0) und `docs/adr/` dokumentiert.
 
 Freigegeben:
-- Datenbankschema `docs/datenbankschema.md` (18.11.2026; die `mv_*`-Spalten aus ADR 0009 noch offen)
+- Datenbankschema `docs/datenbankschema.md` (18.11.2026, inklusive der `mv_*`-Spalten aus ADR 0009)
+- Mailtexte `docs/mailtexte.md` (O8, 17.12.2026)
 - REST: nur ein öffentlicher, lesender Endpunkt für die App (`docs/app-anbindung.md`), keine Schreib-API
 
-Noch nicht freigegeben:
-- Mailtexte (O8): `docs/offene-punkte.md`
-- Implementierung: **Kein Anwendungscode, bis das Konzept abgeschlossen ist** (Captain, 18.11.2026). Danach Umsetzung, Testumgebung Staging bei Mittwald, PHP 8.1.
+- Umsetzungsplan und Umfang von V1 `docs/umsetzungsplan.md` (17.12.2026)
+
+Umsetzung in Etappen: Jede Etappe wird auf Staging (Mittwald, PHP 8.1) geprüft und freigegeben, bevor die nächste beginnt.
 
 Eine Migration der bisherigen Veranstaltungen findet nicht statt (ADR 0006).
 

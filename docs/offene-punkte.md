@@ -1,8 +1,8 @@
 # DFK Events – Offene Punkte bis zum fertigen Konzept
 
-Stand: 18.11.2026 · Reihenfolge: Konzept fertigstellen → andere laufende Projekte → Umsetzung DFK Events.
+Stand: 17.12.2026 · Reihenfolge: Konzept fertig, Umsetzung läuft.
 
-**Kein Anwendungscode, bis das Konzept abgeschlossen und die Umsetzung freigegeben ist** (Captain, 18.11.2026).
+Umsetzung in Etappen freigegeben (Captain, 17.12.2026).
 
 ## Entschieden (18.11.2026)
 
@@ -58,7 +58,8 @@ Stand: 18.11.2026 · Reihenfolge: Konzept fertigstellen → andere laufende Proj
 
 | # | Thema | Stand |
 |---|---|---|
-| O8 | Texte der automatischen Mails | Reine Text-Templates; Entwurf in [mailtexte.md](mailtexte.md) – Freigabe offen |
+| O8 | Texte der automatischen Mails | ✅ [mailtexte.md](mailtexte.md) freigegeben (17.12.2026), Wartelisten-Mail präzisiert |
+| O10 | Umfang von V1 und Umsetzungsplan | ✅ [umsetzungsplan.md](umsetzungsplan.md) freigegeben (17.12.2026) |
 | O9 | Texte und Einstellungen in einer Tabelle, pflegbar über das CRM | ✅ [ADR 0010](adr/0010-texte-und-einstellungen-in-tabelle.md) angenommen (18.11.2026) |
 
 ## C. Für die MV-Seite (separates Projekt)

@@ -1,4 +1,4 @@
-# DFK Events – Datenbankschema (Entwurf)
+# DFK Events – Datenbankschema
 
 Stand: 18.11.2026 · Status: **Freigegeben (Captain, 18.11.2026)** inkl. ADR 0009
 
