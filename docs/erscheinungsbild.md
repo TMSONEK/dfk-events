@@ -1,6 +1,6 @@
 # DFK Events – Erscheinungsbild (Vorlage: heutige Seiten)
 
-Stand: 18.11.2026 · Grundlage: Screenshots `src/screenshots/` (Übersicht und Detailseite auf dfk.eu, The Events Calendar)
+Stand: 18.11.2026 · Grundlage: Screenshots `docs/design-referenz/` (Übersicht und Detailseite auf dfk.eu, The Events Calendar)
 
 Ziel (A8): das bisherige Erscheinungsbild möglichst beibehalten. V1 mit eigenen Plugin-Templates; Shortcodes für Elementor folgen in Schritt 2 (zur Not wird HTML in einem Elementor-Container eingebunden).
 
@@ -43,5 +43,3 @@ Farben und Schriften kommen aus dem Astra-Child-Theme; das Plugin bringt nur ein
 | O5 | **Google-Karte** | Bleibt eingebettet wie heute. Auf dfk.eu ist **Borlabs Cookie** mit Content Blocker für Google, YouTube usw. vorgeschaltet. Das Plugin gibt eine normale Google-Maps-Einbettung (`iframe` mit den gespeicherten Koordinaten, ohne API-Schlüssel) aus, damit der Borlabs-Content-Blocker sie erkennt und erst nach Einwilligung lädt. Dazu der Link „+Google Map“ |
 | O6 | **Foto-/Film-Hinweis** | Einmal in den Einstellungen hinterlegt, automatisch unter jeder Veranstaltung und im Anmeldeformular angezeigt; pro Veranstaltung abschaltbar |
 | O7 | **Veranstalter-E-Mail** | Optionale E-Mail je Veranstalter (Term-Meta `email` an `dfk_unit`); fehlt sie, gilt die zentrale Adresse aus den Einstellungen |
-
-Hinweis: Die Screenshots liegen in `src/`. Dort entsteht später der Plugin-Code; vorgeschlagen ist, sie nach `docs/design-referenz/` zu verschieben.

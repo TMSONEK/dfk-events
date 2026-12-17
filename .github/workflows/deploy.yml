@@ -1,0 +1,59 @@
+name: Deploy auf die Testseite (Mittwald)
+
+# Laeuft erst, wenn im Repository die Variable MITTWALD_SFTP_HOST_KEY gesetzt ist.
+# Secrets: MITTWALD_SFTP_HOST, MITTWALD_SFTP_USER, MITTWALD_SFTP_PASSWORD
+# Der SFTP-Benutzer darf nur auf wp-content/plugins/dfk-events der Testseite zugreifen,
+# sein Startverzeichnis ist dieses Plugin-Verzeichnis.
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+# Laufende Deployments nicht abbrechen, damit kein Upload mittendrin abreisst.
+concurrency:
+  group: deploy-testseite
+  cancel-in-progress: false
+
+env:
+  SFTP_HOST_KEY: ${{ vars.MITTWALD_SFTP_HOST_KEY }}
+  MITTWALD_SFTP_HOST: ${{ secrets.MITTWALD_SFTP_HOST }}
+  MITTWALD_SFTP_USER: ${{ secrets.MITTWALD_SFTP_USER }}
+  LFTP_PASSWORD: ${{ secrets.MITTWALD_SFTP_PASSWORD }}
+
+jobs:
+  deploy:
+    if: vars.MITTWALD_SFTP_HOST_KEY != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: PHP-Syntax pruefen
+        run: find dfk-events.php src templates -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: SFTP vorbereiten
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp
+          mkdir -p ~/.ssh
+          echo "$MITTWALD_SFTP_HOST $SFTP_HOST_KEY" >> ~/.ssh/known_hosts
+          cat > ~/.lftprc <<'EOF'
+          set cmd:fail-exit yes
+          set net:max-retries 2
+          set net:timeout 30
+          set sftp:connect-program "ssh -a -x -o StrictHostKeyChecking=yes -o PubkeyAuthentication=no"
+          EOF
+
+      # Die Startdatei kommt zuletzt, damit sie nie auf noch fehlende Klassen zeigt.
+      - name: Upload per SFTP
+        run: |
+          lftp <<EOF
+          open -u "$MITTWALD_SFTP_USER" --env-password "sftp://$MITTWALD_SFTP_HOST"
+          mirror -R --delete --no-perms --verbose src src
+          mirror -R --delete --no-perms --verbose templates templates
+          mirror -R --delete --no-perms --verbose assets assets
+          put -O . dfk-events.php
+          EOF

@@ -53,6 +53,7 @@ dfk-events/
 │   ├── Repository/           EventRepository, VenueRepository, RegistrationRepository, SettingsRepository
 │   ├── Service/              EventService, BookingService, MailService, GeoService
 │   └── Controller/           FrontendController, BookingController, EventAdminController,
+│                             MasterDataController (Orte, Veranstalter),
 │                             RegistrationAdminController, ApiController
 ├── templates/                Übersicht, Detailseite, Anmeldeformular, Admin
 ├── assets/                   je eine kleine CSS- und JS-Datei, kein Build-Schritt
@@ -60,4 +61,4 @@ dfk-events/
 └── docs/
 ```
 
-Das sind 18 Klassen statt der zuvor geplanten 37 (jeweils ohne Enums). Eine Klasse wird erst geteilt, wenn sie unübersichtlich wird.
+Das sind 19 Klassen statt der zuvor geplanten 37 (jeweils ohne Enums). Eine Klasse wird erst geteilt, wenn sie unübersichtlich wird.

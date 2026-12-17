@@ -1,0 +1,118 @@
+<?php
+
+namespace DFK\Events;
+
+use DFK\Events\Controller\EventAdminController;
+use DFK\Events\Controller\MasterDataController;
+use DFK\Events\Repository\EventRepository;
+use DFK\Events\Repository\VenueRepository;
+use DFK\Events\Service\EventService;
+use DFK\Events\Service\GeoService;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Einstiegspunkt: erzeugt die Objekte und meldet die WordPress-Hooks an.
+ */
+class Plugin {
+
+	public const POST_TYPE  = 'dfk_event';
+	public const TAXONOMY   = 'dfk_unit';
+	public const CAPABILITY = 'manage_dfk_events'; // hat nur die Rolle Administrator
+
+	public function register(): void {
+		add_action( 'init', array( $this, 'registerTypes' ) );
+
+		// Nach einem Update per Upload läuft kein Aktivierungs-Hook, daher hier prüfen.
+		add_action( 'admin_init', array( Database::class, 'migrate' ) );
+
+		$events  = new EventRepository();
+		$venues  = new VenueRepository();
+		$service = new EventService( $events, $venues );
+
+		( new EventAdminController( $service, $events, $venues ) )->register();
+		( new MasterDataController( $venues, $events, new GeoService() ) )->register();
+	}
+
+	public function activate(): void {
+		Database::migrate();
+		$this->registerTypes();
+		flush_rewrite_rules();
+	}
+
+	public function registerTypes(): void {
+		$cap = self::CAPABILITY;
+
+		register_post_type(
+			self::POST_TYPE,
+			array(
+				'labels'       => array(
+					'name'               => 'Veranstaltungen',
+					'singular_name'      => 'Veranstaltung',
+					'menu_name'          => 'DFK Events',
+					'all_items'          => 'Veranstaltungen',
+					'add_new'            => 'Neue Veranstaltung',
+					'add_new_item'       => 'Neue Veranstaltung',
+					'edit_item'          => 'Veranstaltung bearbeiten',
+					'view_item'          => 'Veranstaltung ansehen',
+					'search_items'       => 'Veranstaltungen suchen',
+					'not_found'          => 'Keine Veranstaltungen gefunden.',
+					'not_found_in_trash' => 'Keine Veranstaltungen im Papierkorb.',
+				),
+				'public'       => true,
+				'menu_icon'    => 'dashicons-calendar-alt',
+				'supports'     => array( 'title', 'editor', 'excerpt', 'thumbnail' ),
+				'rewrite'      => array(
+					'slug'       => DFK_EVENTS_SLUG,
+					'with_front' => false,
+				),
+				'show_in_rest' => false, // klassischer Editor mit Metabox
+				'map_meta_cap' => true,
+				'capabilities' => array(
+					'edit_posts'             => $cap,
+					'edit_others_posts'      => $cap,
+					'edit_private_posts'     => $cap,
+					'edit_published_posts'   => $cap,
+					'publish_posts'          => $cap,
+					'read_private_posts'     => $cap,
+					'delete_posts'           => $cap,
+					'delete_others_posts'    => $cap,
+					'delete_private_posts'   => $cap,
+					'delete_published_posts' => $cap,
+					'create_posts'           => $cap,
+				),
+			)
+		);
+
+		register_taxonomy(
+			self::TAXONOMY,
+			self::POST_TYPE,
+			array(
+				'labels'             => array(
+					'name'          => 'Veranstalter',
+					'singular_name' => 'Veranstalter',
+					'menu_name'     => 'Veranstalter',
+					'all_items'     => 'Alle Veranstalter',
+					'edit_item'     => 'Veranstalter bearbeiten',
+					'update_item'   => 'Veranstalter speichern',
+					'add_new_item'  => 'Neuer Veranstalter',
+					'search_items'  => 'Veranstalter suchen',
+					'not_found'     => 'Keine Veranstalter gefunden.',
+					'back_to_items' => 'Zurück zu den Veranstaltern',
+				),
+				'public'             => false,
+				'show_ui'            => true,
+				'show_admin_column'  => true,
+				'show_in_quick_edit' => false,
+				'meta_box_cb'        => false, // Auswahl steht in der eigenen Metabox
+				'rewrite'            => false,
+				'capabilities'       => array(
+					'manage_terms' => $cap,
+					'edit_terms'   => $cap,
+					'delete_terms' => 'do_not_allow', // statt Löschen: inaktiv setzen
+					'assign_terms' => $cap,
+				),
+			)
+		);
+	}
+}

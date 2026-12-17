@@ -1,0 +1,29 @@
+<?php
+
+namespace DFK\Events\Model;
+
+/**
+ * Eine Veranstaltung (Tabelle dfk_events). Titel, Text und Bild liegen im WordPress-Beitrag.
+ * Zeiten sind deutsche Ortszeit im Format "Y-m-d H:i:s".
+ */
+class Event {
+
+	public function __construct(
+		public readonly int $postId,
+		public readonly string $startsAt,
+		public readonly string $endsAt,
+		public readonly bool $allDay = false,
+		public readonly EventStatus $status = EventStatus::Scheduled,
+		public readonly EventFormat $format = EventFormat::Onsite,
+		public readonly ?int $venueId = null,
+		public readonly bool $registrationEnabled = true,
+		public readonly ?string $registrationClosesAt = null,
+		public readonly ?int $capacity = null, // null = unbegrenzt
+		public readonly int $maxPerBooking = 5,
+		public readonly bool $allowMembers = true,
+		public readonly bool $allowNonMembers = true,
+		public readonly bool $allowMultipleBookings = false,
+		public readonly bool $waitlistEnabled = true,
+		public readonly bool $showMediaNotice = true,
+	) {}
+}
