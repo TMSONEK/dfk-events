@@ -1,7 +1,7 @@
 name: Deploy auf die Testseite (Mittwald)
 
-# Laeuft erst, wenn im Repository die Variable MITTWALD_SFTP_HOST_KEY gesetzt ist.
-# Secrets: MITTWALD_SFTP_HOST, MITTWALD_SFTP_USER, MITTWALD_SFTP_PASSWORD
+# Secrets: MITTWALD_SFTP_HOST, MITTWALD_SFTP_USER, MITTWALD_SFTP_PASSWORD, MITTWALD_SFTP_HOST_KEY
+# (oeffentlicher Schluessel des Servers, verhindert Uploads an eine fremde Gegenstelle)
 # Der SFTP-Benutzer darf nur auf wp-content/plugins/dfk-events der Testseite zugreifen,
 # sein Startverzeichnis ist dieses Plugin-Verzeichnis.
 
@@ -18,14 +18,13 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SFTP_HOST_KEY: ${{ vars.MITTWALD_SFTP_HOST_KEY }}
+  SFTP_HOST_KEY: ${{ secrets.MITTWALD_SFTP_HOST_KEY }}
   MITTWALD_SFTP_HOST: ${{ secrets.MITTWALD_SFTP_HOST }}
   MITTWALD_SFTP_USER: ${{ secrets.MITTWALD_SFTP_USER }}
   LFTP_PASSWORD: ${{ secrets.MITTWALD_SFTP_PASSWORD }}
 
 jobs:
   deploy:
-    if: vars.MITTWALD_SFTP_HOST_KEY != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
