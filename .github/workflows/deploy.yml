@@ -2,8 +2,7 @@ name: Deploy auf die Testseite (Mittwald)
 
 # Secrets: MITTWALD_SFTP_HOST, MITTWALD_SFTP_USER, MITTWALD_SFTP_PASSWORD, MITTWALD_SFTP_HOST_KEY
 # (oeffentlicher Schluessel des Servers, verhindert Uploads an eine fremde Gegenstelle)
-# Der SFTP-Benutzer darf nur auf wp-content/plugins/dfk-events der Testseite zugreifen,
-# sein Startverzeichnis ist dieses Plugin-Verzeichnis.
+# Startverzeichnis des SFTP-Benutzers ist wp-content der Testseite; das Plugin liegt darunter in REMOTE_DIR.
 
 on:
   push:
@@ -18,6 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  REMOTE_DIR: plugins/dfk-events
   SFTP_HOST_KEY: ${{ secrets.MITTWALD_SFTP_HOST_KEY }}
   MITTWALD_SFTP_HOST: ${{ secrets.MITTWALD_SFTP_HOST }}
   MITTWALD_SFTP_USER: ${{ secrets.MITTWALD_SFTP_USER }}
@@ -51,6 +51,8 @@ jobs:
         run: |
           lftp <<EOF
           open -u "$MITTWALD_SFTP_USER" --env-password "sftp://$MITTWALD_SFTP_HOST"
+          mkdir -p -f "$REMOTE_DIR"
+          cd "$REMOTE_DIR"
           mirror -R --delete --no-perms --verbose src src
           mirror -R --delete --no-perms --verbose templates templates
           mirror -R --delete --no-perms --verbose assets assets
