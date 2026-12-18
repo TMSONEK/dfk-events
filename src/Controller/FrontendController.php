@@ -1,0 +1,376 @@
+<?php
+
+namespace DFK\Events\Controller;
+
+use DFK\Events\Database;
+use DFK\Events\Model\Event;
+use DFK\Events\Model\EventFormat;
+use DFK\Events\Model\EventStatus;
+use DFK\Events\Model\RegistrationState;
+use DFK\Events\Model\Venue;
+use DFK\Events\Plugin;
+use DFK\Events\Repository\EventRepository;
+use DFK\Events\Repository\RegistrationRepository;
+use DFK\Events\Repository\SettingsRepository;
+use DFK\Events\Repository\VenueRepository;
+use DFK\Events\Service\EventService;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Öffentliche Seiten: Übersicht, Detailseite und Kalenderexport.
+ */
+class FrontendController {
+
+	private const MONTHS       = array( 1 => 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember' );
+	private const MONTHS_SHORT = array( 1 => 'JAN.', 'FEB.', 'MÄRZ', 'APR.', 'MAI', 'JUNI', 'JULI', 'AUG.', 'SEPT.', 'OKT.', 'NOV.', 'DEZ.' );
+
+	/** Vorlage und Werte für den Inhaltsbereich der aktuellen Seite */
+	private string $template = '';
+	private array $view      = array();
+
+	public function __construct(
+		private EventService $service,
+		private EventRepository $events,
+		private VenueRepository $venues,
+		private RegistrationRepository $registrations,
+		private SettingsRepository $settings,
+	) {}
+
+	public function register(): void {
+		add_filter( 'template_include', array( $this, 'chooseTemplate' ) );
+		add_action( 'template_redirect', array( $this, 'sendCalendarFile' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueueStyle' ) );
+		add_action( 'dfk_events_content', array( $this, 'renderContent' ) );
+	}
+
+	/** Übersicht und Detailseite mit eigener Vorlage; Kopf und Fuß kommen vom Theme. */
+	public function chooseTemplate( string $template ): string {
+		if ( is_post_type_archive( Plugin::POST_TYPE ) ) {
+			$this->template = 'archive-event.php';
+			$this->view     = $this->overviewView();
+		} elseif ( is_singular( Plugin::POST_TYPE ) ) {
+			$event = $this->events->find( get_queried_object_id() );
+			if ( ! $event ) {
+				return $template; // z. B. Vorschau eines Entwurfs ohne Veranstaltungsdaten
+			}
+			$this->template = 'single-event.php';
+			$this->view     = $this->detailView( $event );
+		} else {
+			return $template;
+		}
+		return dirname( __DIR__, 2 ) . '/templates/page.php';
+	}
+
+	public function renderContent(): void {
+		$view = $this->view; // für die Vorlage
+		require dirname( __DIR__, 2 ) . '/templates/' . $this->template;
+	}
+
+	public function enqueueStyle(): void {
+		if ( is_post_type_archive( Plugin::POST_TYPE ) || is_singular( Plugin::POST_TYPE ) ) {
+			$root = dirname( __DIR__, 2 );
+			wp_enqueue_style( 'dfk-events', plugins_url( 'assets/css/frontend.css', $root . '/dfk-events.php' ), array(), (string) filemtime( $root . '/assets/css/frontend.css' ) );
+		}
+	}
+
+	/** Kalenderdatei (.ics) unter <Adresse der Veranstaltung>?ical=1 */
+	public function sendCalendarFile(): void {
+		if ( ! isset( $_GET['ical'] ) || ! is_singular( Plugin::POST_TYPE ) ) {
+			return;
+		}
+		$event = $this->events->find( get_queried_object_id() );
+		if ( ! $event ) {
+			return;
+		}
+
+		$post  = get_post( $event->postId );
+		$venue = $this->venues->find( (int) $event->venueId );
+		$utc   = new \DateTimeZone( 'UTC' );
+		$local = new \DateTimeZone( 'Europe/Berlin' );
+		$start = new \DateTimeImmutable( $event->startsAt, $local );
+		$end   = new \DateTimeImmutable( $event->endsAt, $local );
+
+		if ( $event->allDay ) {
+			$dates = array(
+				'DTSTART;VALUE=DATE:' . $start->format( 'Ymd' ),
+				'DTEND;VALUE=DATE:' . $end->modify( '+1 day' )->format( 'Ymd' ),
+			);
+		} else {
+			$dates = array(
+				'DTSTART:' . $start->setTimezone( $utc )->format( 'Ymd\THis\Z' ),
+				'DTEND:' . $end->setTimezone( $utc )->format( 'Ymd\THis\Z' ),
+			);
+		}
+
+		$lines = array_merge(
+			array(
+				'BEGIN:VCALENDAR',
+				'VERSION:2.0',
+				'PRODID:-//DFK//DFK Events//DE',
+				'BEGIN:VEVENT',
+				'UID:dfk-event-' . $event->postId . '@' . wp_parse_url( home_url(), PHP_URL_HOST ),
+				'DTSTAMP:' . gmdate( 'Ymd\THis\Z' ),
+			),
+			$dates,
+			array(
+				'SUMMARY:' . $this->icsText( get_the_title( $post ) ),
+				'DESCRIPTION:' . $this->icsText( get_permalink( $post ) ),
+				'URL:' . get_permalink( $post ),
+				'LOCATION:' . $this->icsText( implode( ', ', $this->locationLines( $event, $venue ) ) ),
+				'END:VEVENT',
+				'END:VCALENDAR',
+			)
+		);
+
+		header( 'Content-Type: text/calendar; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="veranstaltung-' . $event->postId . '.ics"' );
+		// Zeilen über 75 Byte werden laut Kalenderformat umbrochen, Folgezeilen beginnen mit einem Leerzeichen.
+		$folded = array();
+		foreach ( $lines as $line ) {
+			$parts = array();
+			while ( strlen( $line ) > 74 ) {
+				$part    = mb_strcut( $line, 0, 74, 'UTF-8' );
+				$parts[] = $part;
+				$line    = substr( $line, strlen( $part ) );
+			}
+			$parts[]  = $line;
+			$folded[] = implode( "\r\n ", $parts );
+		}
+		echo implode( "\r\n", $folded ) . "\r\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Kalenderformat, Texte über icsText()
+		exit;
+	}
+
+	// ---- Übersicht ----
+
+	private function overviewView(): array {
+		$month  = sanitize_text_field( wp_unslash( $_GET['monat'] ?? '' ) );
+		$unitId = (int) ( $_GET['veranstalter'] ?? 0 );
+		if ( ! preg_match( '/^\d{4}-\d{2}$/', $month ) ) {
+			$month = '';
+		}
+
+		$overview = $this->service->overview( $month, $unitId );
+		$units    = $this->events->units();
+		$booked   = $this->registrations->bookedSeats( array_map( fn( $item ) => $item['event']->postId, $overview['events'] ) );
+		$now      = Database::now();
+
+		$cards = array();
+		foreach ( $overview['events'] as $item ) {
+			$event = $item['event'];
+			$start = new \DateTimeImmutable( $event->startsAt );
+			$state = $this->service->registrationState( $event, $booked[ $event->postId ] ?? 0, $now );
+
+			$cards[] = array(
+				'title'       => get_the_title( $event->postId ),
+				'url'         => get_permalink( $event->postId ),
+				'image'       => get_the_post_thumbnail( $event->postId, 'medium_large' ),
+				'day'         => $start->format( 'j' ),
+				'month'       => self::MONTHS_SHORT[ (int) $start->format( 'n' ) ],
+				'unit'        => $units[ $item['unitId'] ]['name'] ?? '',
+				'when'        => $this->cardTime( $event ),
+				'online'      => EventFormat::Onsite !== $event->format,
+				'status'      => $this->statusLabel( $event ),
+				'excerpt'     => wp_trim_words( get_the_excerpt( $event->postId ), 30, ' …' ),
+				'buttonLabel' => $state->buttonLabel(),
+			);
+		}
+
+		$monthOptions = array();
+		foreach ( $overview['months'] as $value ) {
+			$monthOptions[ $value ] = self::MONTHS[ (int) substr( $value, 5, 2 ) ] . ' ' . substr( $value, 0, 4 );
+		}
+		$unitOptions = array();
+		foreach ( $units as $unit ) {
+			if ( in_array( $unit['id'], $overview['unitIds'], true ) ) {
+				$unitOptions[ $unit['id'] ] = $unit['name'];
+			}
+		}
+
+		return array(
+			'cards'        => $cards,
+			'actionUrl'    => get_post_type_archive_link( Plugin::POST_TYPE ),
+			'month'        => $month,
+			'unitId'       => $unitId,
+			'monthOptions' => $monthOptions,
+			'unitOptions'  => $unitOptions,
+			'isFiltered'   => '' !== $month || 0 !== $unitId,
+		);
+	}
+
+	// ---- Detailseite ----
+
+	private function detailView( Event $event ): array {
+		$post   = get_post( $event->postId );
+		$url    = get_permalink( $post );
+		$title  = get_the_title( $post );
+		$venue  = $this->venues->find( (int) $event->venueId );
+		$unit   = $this->events->units()[ $this->events->unitIdOf( $event->postId ) ] ?? null;
+		$booked = $this->registrations->bookedSeats( array( $event->postId ) )[ $event->postId ] ?? 0;
+		$state  = $this->service->registrationState( $event, $booked, Database::now() );
+
+		$start = new \DateTimeImmutable( $event->startsAt );
+		$end   = new \DateTimeImmutable( $event->endsAt );
+		$date  = $this->longDate( $start );
+		if ( $start->format( 'Y-m-d' ) !== $end->format( 'Y-m-d' ) ) {
+			$date .= ' – ' . $this->longDate( $end );
+		}
+		$time = 'ganztägig';
+		if ( ! $event->allDay ) {
+			$time = $start->format( 'H:i' ) . ' - ' . $end->format( 'H:i' );
+		}
+
+		$closes = '';
+		if ( $event->registrationEnabled && $event->registrationClosesAt ) {
+			$closesAt = new \DateTimeImmutable( $event->registrationClosesAt );
+			$closes   = $closesAt->format( 'd.m.Y' );
+			if ( '00:00' !== $closesAt->format( 'H:i' ) ) {
+				$closes .= ', ' . $closesAt->format( 'H:i' ) . ' Uhr';
+			}
+		}
+
+		$mapQuery = '';
+		if ( $venue && EventFormat::Online !== $event->format ) {
+			$mapQuery = trim( $venue->street . ', ' . $venue->postalCode . ' ' . $venue->city, ', ' );
+			if ( null !== $venue->lat && null !== $venue->lng ) {
+				$mapQuery = $venue->lat . ',' . $venue->lng;
+			}
+		}
+
+		list( $previousId, $nextId ) = $this->events->neighbours( $event );
+
+		$mediaNotice = '';
+		if ( $event->showMediaNotice ) {
+			$mediaNotice = $this->settings->get( 'media_notice' );
+		}
+
+		return array(
+			'title'         => $title,
+			'status'        => $this->statusLabel( $event ),
+			'date'          => $date,
+			'time'          => $time,
+			'location'      => $this->locationLines( $event, $venue ),
+			'image'         => get_the_post_thumbnail( $post, 'large' ),
+			'shareLinkedin' => 'https://www.linkedin.com/sharing/share-offsite/?url=' . rawurlencode( $url ),
+			'shareFacebook' => 'https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode( $url ),
+			'shareWhatsapp' => 'https://wa.me/?text=' . rawurlencode( $title . ' ' . $url ),
+			'googleUrl'     => $this->googleCalendarUrl( $event, $title, $url, $venue ),
+			'icsUrl'        => add_query_arg( 'ical', '1', $url ),
+			'unitName'      => $unit['name'] ?? '',
+			'unitEmail'     => ( $unit['email'] ?? '' ) ?: $this->settings->get( 'contact_email' ),
+			'closes'        => $closes,
+			'availability'  => $this->availabilityText( $event, $state, $booked ),
+			'mediaNotice'   => $mediaNotice,
+			'address'       => $mapQuery ? $this->locationLines( $event, $venue ) : array(),
+			'directions'    => $venue ? $venue->directions : '',
+			'mapEmbed'      => $mapQuery ? 'https://maps.google.com/maps?q=' . rawurlencode( $mapQuery ) . '&z=15&output=embed' : '',
+			'mapLink'       => $mapQuery ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $mapQuery ) : '',
+			'previous'      => $previousId ? array( 'title' => get_the_title( $previousId ), 'url' => get_permalink( $previousId ) ) : null,
+			'next'          => $nextId ? array( 'title' => get_the_title( $nextId ), 'url' => get_permalink( $nextId ) ) : null,
+		);
+	}
+
+	private function availabilityText( Event $event, RegistrationState $state, int $booked ): string {
+		switch ( $state ) {
+			case RegistrationState::Open:
+				if ( null === $event->capacity ) {
+					return 'Anmeldung möglich.';
+				}
+				$left = $event->capacity - $booked;
+				return 1 === $left ? 'Noch 1 Platz frei.' : "Noch $left Plätze frei.";
+			case RegistrationState::Waitlist:
+				return 'Ausgebucht – Anmeldung auf die Warteliste möglich.';
+			case RegistrationState::Full:
+				return 'Ausgebucht.';
+			case RegistrationState::Closed:
+				return 'Die Anmeldung ist geschlossen.';
+			case RegistrationState::Cancelled:
+				return 'Die Veranstaltung ist abgesagt.';
+		}
+		return ''; // keine Anmeldung über die Website
+	}
+
+	// ---- Hilfen für die Darstellung ----
+
+	/** z. B. "18. November @ 14:20 - 16:00"; das Jahr nur, wenn es nicht das laufende ist. */
+	private function cardTime( Event $event ): string {
+		$start    = new \DateTimeImmutable( $event->startsAt );
+		$end      = new \DateTimeImmutable( $event->endsAt );
+		$withYear = $start->format( 'Y' ) !== ( new \DateTimeImmutable( Database::now() ) )->format( 'Y' );
+		$date     = $this->longDate( $start, $withYear );
+
+		if ( $start->format( 'Y-m-d' ) !== $end->format( 'Y-m-d' ) ) {
+			if ( $event->allDay ) {
+				return $date . ' - ' . $this->longDate( $end, $withYear );
+			}
+			return $date . ' @ ' . $start->format( 'H:i' ) . ' - ' . $this->longDate( $end, $withYear ) . ' @ ' . $end->format( 'H:i' );
+		}
+		if ( $event->allDay ) {
+			return $date . ', ganztägig';
+		}
+		return $date . ' @ ' . $start->format( 'H:i' ) . ' - ' . $end->format( 'H:i' );
+	}
+
+	private function longDate( \DateTimeImmutable $date, bool $withYear = true ): string {
+		$text = $date->format( 'j' ) . '. ' . self::MONTHS[ (int) $date->format( 'n' ) ];
+		if ( $withYear ) {
+			$text .= ' ' . $date->format( 'Y' );
+		}
+		return $text;
+	}
+
+	/** "Abgesagt" bzw. "Verschoben", leer bei planmäßigen Veranstaltungen. */
+	private function statusLabel( Event $event ): string {
+		if ( EventStatus::Scheduled === $event->status ) {
+			return '';
+		}
+		return $event->status->label();
+	}
+
+	/** @return string[] Zeilen der Ortsangabe */
+	private function locationLines( Event $event, ?Venue $venue ): array {
+		if ( EventFormat::Online === $event->format || ! $venue ) {
+			return array( 'Online-Veranstaltung' );
+		}
+		$lines = array_values(
+			array_filter(
+				array(
+					trim( $venue->name . ', ' . $venue->street, ', ' ),
+					trim( $venue->postalCode . ' ' . $venue->city ),
+				)
+			)
+		);
+		if ( EventFormat::Hybrid === $event->format ) {
+			$lines[] = 'und online';
+		}
+		return $lines;
+	}
+
+	private function googleCalendarUrl( Event $event, string $title, string $url, ?Venue $venue ): string {
+		$start = new \DateTimeImmutable( $event->startsAt );
+		$end   = new \DateTimeImmutable( $event->endsAt );
+		$dates = $start->format( 'Ymd\THis' ) . '/' . $end->format( 'Ymd\THis' );
+		if ( $event->allDay ) {
+			$dates = $start->format( 'Ymd' ) . '/' . $end->modify( '+1 day' )->format( 'Ymd' );
+		}
+
+		return 'https://calendar.google.com/calendar/render?' . http_build_query(
+			array(
+				'action'   => 'TEMPLATE',
+				'text'     => $title,
+				'dates'    => $dates,
+				'ctz'      => 'Europe/Berlin',
+				'details'  => $url,
+				'location' => implode( ', ', $this->locationLines( $event, $venue ) ),
+			),
+			'',
+			'&',
+			PHP_QUERY_RFC3986
+		);
+	}
+
+	private function icsText( string $text ): string {
+		$text = html_entity_decode( $text, ENT_QUOTES, 'UTF-8' );
+		return str_replace( array( '\\', ';', ',', "\n" ), array( '\\\\', '\;', '\,', '\n' ), $text );
+	}
+}

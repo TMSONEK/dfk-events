@@ -5,6 +5,7 @@ namespace DFK\Events\Service;
 use DFK\Events\Model\Event;
 use DFK\Events\Model\EventFormat;
 use DFK\Events\Model\EventStatus;
+use DFK\Events\Model\RegistrationState;
 use DFK\Events\Repository\EventRepository;
 use DFK\Events\Repository\VenueRepository;
 
@@ -132,6 +133,63 @@ class EventService {
 			$this->events->setUnit( $postId, $unitId );
 		}
 		return $saved;
+	}
+
+	/**
+	 * Kommende Veranstaltungen für die Übersicht, gefiltert nach Monat ("2027-01", leer = alle)
+	 * und Veranstalter (0 = alle). Dazu die Monate und Veranstalter, nach denen sich filtern lässt.
+	 *
+	 * @return array{events: array<int, array{event: Event, unitId: int}>, months: string[], unitIds: int[]}
+	 */
+	public function overview( string $month, int $unitId ): array {
+		$events  = array();
+		$months  = array();
+		$unitIds = array();
+
+		foreach ( $this->events->upcoming() as $event ) {
+			$eventMonth = substr( $event->startsAt, 0, 7 );
+			$eventUnit  = $this->events->unitIdOf( $event->postId );
+
+			$months[ $eventMonth ] = true;
+			$unitIds[ $eventUnit ] = true;
+			if ( ( '' === $month || $month === $eventMonth ) && ( 0 === $unitId || $unitId === $eventUnit ) ) {
+				$events[] = array(
+					'event'  => $event,
+					'unitId' => $eventUnit,
+				);
+			}
+		}
+
+		return array(
+			'events'  => $events,
+			'months'  => array_keys( $months ),
+			'unitIds' => array_keys( $unitIds ),
+		);
+	}
+
+	/**
+	 * Ob man sich gerade anmelden kann. Ohne eigenen Anmeldeschluss endet die Anmeldung mit dem Beginn.
+	 *
+	 * @param int    $booked belegte Plätze
+	 * @param string $now    aktuelle Zeit "Y-m-d H:i:s"
+	 */
+	public function registrationState( Event $event, int $booked, string $now ): RegistrationState {
+		if ( EventStatus::Cancelled === $event->status ) {
+			return RegistrationState::Cancelled;
+		}
+		if ( ! $event->registrationEnabled ) {
+			return RegistrationState::None;
+		}
+		if ( $now >= ( $event->registrationClosesAt ?? $event->startsAt ) ) {
+			return RegistrationState::Closed;
+		}
+		if ( null === $event->capacity || $booked < $event->capacity ) {
+			return RegistrationState::Open;
+		}
+		if ( $event->waitlistEnabled ) {
+			return RegistrationState::Waitlist;
+		}
+		return RegistrationState::Full;
 	}
 
 	private function dfkUnitId(): int {

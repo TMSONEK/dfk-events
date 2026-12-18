@@ -3,8 +3,11 @@
 namespace DFK\Events;
 
 use DFK\Events\Controller\EventAdminController;
+use DFK\Events\Controller\FrontendController;
 use DFK\Events\Controller\MasterDataController;
 use DFK\Events\Repository\EventRepository;
+use DFK\Events\Repository\RegistrationRepository;
+use DFK\Events\Repository\SettingsRepository;
 use DFK\Events\Repository\VenueRepository;
 use DFK\Events\Service\EventService;
 use DFK\Events\Service\GeoService;
@@ -20,8 +23,12 @@ class Plugin {
 	public const TAXONOMY   = 'dfk_unit';
 	public const CAPABILITY = 'manage_dfk_events'; // hat nur die Rolle Administrator
 
+	// Hochzählen, wenn sich Adressen ändern (z. B. Slug); dann werden die Permalinks einmal neu geschrieben.
+	private const REWRITE_VERSION = 2;
+
 	public function register(): void {
 		add_action( 'init', array( $this, 'registerTypes' ) );
+		add_action( 'init', array( $this, 'refreshRewriteRules' ), 20 );
 
 		// Nach einem Update per Upload läuft kein Aktivierungs-Hook, daher hier prüfen.
 		add_action( 'admin_init', array( Database::class, 'migrate' ) );
@@ -32,6 +39,14 @@ class Plugin {
 
 		( new EventAdminController( $service, $events, $venues ) )->register();
 		( new MasterDataController( $venues, $events, new GeoService() ) )->register();
+		( new FrontendController( $service, $events, $venues, new RegistrationRepository(), new SettingsRepository() ) )->register();
+	}
+
+	public function refreshRewriteRules(): void {
+		if ( (int) get_option( 'dfk_events_rewrite_version' ) !== self::REWRITE_VERSION ) {
+			flush_rewrite_rules();
+			update_option( 'dfk_events_rewrite_version', self::REWRITE_VERSION );
+		}
 	}
 
 	public function activate(): void {
@@ -60,6 +75,7 @@ class Plugin {
 					'not_found_in_trash' => 'Keine Veranstaltungen im Papierkorb.',
 				),
 				'public'       => true,
+				'has_archive'  => true, // Übersicht unter /<Slug>/
 				'menu_icon'    => 'dashicons-calendar-alt',
 				'supports'     => array( 'title', 'editor', 'excerpt', 'thumbnail' ),
 				'rewrite'      => array(

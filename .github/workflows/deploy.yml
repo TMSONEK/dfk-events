@@ -54,7 +54,7 @@ jobs:
           pwd
           # Abbruch, wenn das Plugin-Verzeichnis von WordPress nicht da ist, statt an falscher Stelle hochzuladen.
           cls "$WP_PLUGINS/index.php"
-          mkdir -f "$WP_PLUGINS/dfk-events"
+          cd "$WP_PLUGINS/dfk-events" || mkdir "$WP_PLUGINS/dfk-events"
           cd "$WP_PLUGINS/dfk-events"
           mirror -R --delete --no-perms --verbose src src
           mirror -R --delete --no-perms --verbose templates templates

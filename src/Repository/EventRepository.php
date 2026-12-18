@@ -19,7 +19,47 @@ class EventRepository {
 		if ( ! $row ) {
 			return null;
 		}
+		return $this->toEvent( $row );
+	}
 
+	/**
+	 * Veröffentlichte Veranstaltungen, die noch nicht vorbei sind, nach Beginn sortiert.
+	 *
+	 * @return Event[]
+	 */
+	public function upcoming(): array {
+		global $wpdb;
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT e.* FROM {$wpdb->prefix}dfk_events e
+				JOIN {$wpdb->posts} p ON p.ID = e.post_id AND p.post_status = 'publish'
+				WHERE e.ends_at >= %s
+				ORDER BY e.starts_at, e.post_id",
+				Database::now()
+			),
+			ARRAY_A
+		);
+		return array_map( array( $this, 'toEvent' ), $rows );
+	}
+
+	/**
+	 * Vorherige und nächste veröffentlichte Veranstaltung nach Beginn.
+	 *
+	 * @return array{0:int, 1:int} Beitrags-IDs, 0 = keine
+	 */
+	public function neighbours( Event $event ): array {
+		global $wpdb;
+		$sql = "SELECT e.post_id FROM {$wpdb->prefix}dfk_events e
+			JOIN {$wpdb->posts} p ON p.ID = e.post_id AND p.post_status = 'publish'
+			WHERE (e.starts_at %s %%s OR (e.starts_at = %%s AND e.post_id %s %%d))
+			ORDER BY e.starts_at %s, e.post_id %s LIMIT 1";
+
+		$previous = $wpdb->get_var( $wpdb->prepare( sprintf( $sql, '<', '<', 'DESC', 'DESC' ), $event->startsAt, $event->startsAt, $event->postId ) );
+		$next     = $wpdb->get_var( $wpdb->prepare( sprintf( $sql, '>', '>', 'ASC', 'ASC' ), $event->startsAt, $event->startsAt, $event->postId ) );
+		return array( (int) $previous, (int) $next );
+	}
+
+	private function toEvent( array $row ): Event {
 		return new Event(
 			postId: (int) $row['post_id'],
 			startsAt: $row['starts_at'],

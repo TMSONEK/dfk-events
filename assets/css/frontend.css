@@ -1,0 +1,430 @@
+/* DFK Events – Übersicht und Detailseite. Schriften kommen vom Theme. */
+
+.dfk-events {
+	--dfk-red: #a51e36;
+	--dfk-navy: #110f2f;
+	--dfk-grey: #e6e6e6;
+	--dfk-line: #cfcfcf;
+	--dfk-text: #1a1a1a;
+	color: var(--dfk-text);
+}
+
+.dfk-events *,
+.dfk-events *::before,
+.dfk-events *::after {
+	box-sizing: border-box;
+}
+
+.dfk-container {
+	max-width: 1200px;
+	margin: 0 auto;
+	padding: 0 16px;
+}
+
+.dfk-page-title {
+	margin: 32px 0 16px;
+}
+
+/* ---- Tags und Buttons ---- */
+
+.dfk-tag {
+	display: inline-block;
+	padding: 3px 10px;
+	border-radius: 3px;
+	background: var(--dfk-red);
+	color: #fff;
+	font-size: 0.85rem;
+	line-height: 1.4;
+}
+
+.dfk-tag-light {
+	background: #fff;
+	color: var(--dfk-red);
+	border: 1px solid var(--dfk-red);
+}
+
+.dfk-tag-status {
+	background: var(--dfk-navy);
+}
+
+.dfk-button,
+.dfk-button-outline {
+	display: inline-block;
+	padding: 12px 18px;
+	border-radius: 6px;
+	font-weight: 700;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.dfk-button {
+	border: 0;
+	background: var(--dfk-navy);
+	color: #fff;
+}
+
+.dfk-button-outline {
+	border: 2px solid var(--dfk-red);
+	background: #fff;
+	color: var(--dfk-red);
+}
+
+.dfk-button:hover,
+.dfk-button:focus {
+	color: #fff;
+	opacity: 0.85;
+}
+
+.dfk-button-outline:hover,
+.dfk-button-outline:focus {
+	background: var(--dfk-red);
+	color: #fff;
+}
+
+/* ---- Übersicht ---- */
+
+.dfk-filter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px 16px;
+	margin-bottom: 24px;
+}
+
+.dfk-filter label span {
+	display: block;
+	font-size: 0.85rem;
+	margin-bottom: 4px;
+}
+
+.dfk-filter select {
+	min-width: 200px;
+	padding: 8px;
+}
+
+.dfk-filter-reset {
+	color: var(--dfk-red);
+	align-self: center;
+}
+
+.dfk-card {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	margin-bottom: 16px;
+	padding: 16px;
+	border: 2px solid var(--dfk-red);
+	border-radius: 10px;
+	background: #fff;
+}
+
+.dfk-card-image {
+	position: relative;
+	display: block;
+	min-height: 120px;
+	border-radius: 6px;
+	overflow: hidden;
+	background: var(--dfk-grey);
+}
+
+.dfk-card-image img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.dfk-badge-date {
+	position: absolute;
+	top: 16px;
+	left: 16px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-width: 72px;
+	padding: 6px 10px;
+	border-radius: 4px;
+	background: var(--dfk-red);
+	color: #fff;
+	line-height: 1.2;
+}
+
+.dfk-badge-day {
+	font-size: 1.8rem;
+	font-weight: 700;
+}
+
+.dfk-card-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin: 0 0 8px;
+}
+
+.dfk-time::before {
+	content: "🕓 ";
+}
+
+.dfk-card-title {
+	margin: 0 0 8px;
+	font-size: 1.6rem;
+	font-weight: 400;
+	line-height: 1.25;
+}
+
+.dfk-card-title a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.dfk-card-excerpt {
+	margin: 0 0 16px;
+}
+
+.dfk-empty {
+	padding: 24px 0;
+}
+
+@media (min-width: 768px) {
+	.dfk-card {
+		flex-direction: row;
+		padding: 36px 28px;
+	}
+
+	.dfk-card-image {
+		flex: 0 0 380px;
+		height: 220px;
+	}
+
+	.dfk-card-body {
+		flex: 1;
+	}
+}
+
+/* ---- Detailseite ---- */
+
+.dfk-head {
+	margin-bottom: 24px;
+	padding: 32px 0;
+	background: var(--dfk-grey);
+}
+
+.dfk-head-inner {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+}
+
+.dfk-title {
+	margin: 0 0 24px;
+	color: var(--dfk-red);
+	font-size: 1.9rem;
+	font-weight: 400;
+	line-height: 1.3;
+}
+
+.dfk-facts {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	margin: 0;
+}
+
+.dfk-facts dt {
+	margin-bottom: 8px;
+	font-size: 0.85rem;
+}
+
+.dfk-facts dd {
+	margin: 0;
+}
+
+.dfk-share {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.dfk-share-title {
+	flex-basis: 100%;
+	margin: 0;
+	color: var(--dfk-red);
+	font-size: 1.4rem;
+}
+
+.dfk-share a,
+.dfk-share button {
+	padding: 6px 10px;
+	border: 0;
+	border-radius: 2px;
+	color: #fff;
+	font-size: 0.85rem;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.dfk-share-linkedin { background: #0a66c2; }
+.dfk-share-facebook { background: #3b5998; }
+.dfk-share-whatsapp { background: #25d366; }
+.dfk-share-print    { background: #8a8a8a; }
+
+.dfk-layout {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	margin-bottom: 48px;
+}
+
+.dfk-box {
+	padding: 20px;
+	border: 1px solid var(--dfk-red);
+	border-radius: 6px;
+	background: #fff;
+}
+
+.dfk-box-title {
+	margin: 0 0 20px;
+	padding-bottom: 16px;
+	color: var(--dfk-red);
+	font-size: 1.6rem;
+	font-weight: 400;
+	background: linear-gradient(var(--dfk-navy), var(--dfk-navy)) left bottom / 40px 2px no-repeat;
+}
+
+.dfk-availability {
+	margin: 24px 0;
+	padding: 16px;
+	border-left: 4px solid var(--dfk-red);
+	background: #f7f7f7;
+	font-weight: 700;
+}
+
+.dfk-availability p {
+	margin: 0;
+}
+
+.dfk-media-notice {
+	margin: 24px 0;
+	font-size: 0.9rem;
+}
+
+.dfk-address {
+	margin-top: 24px;
+}
+
+.dfk-address a,
+.dfk-pager a,
+.dfk-panel a:not(.dfk-button) {
+	color: var(--dfk-red);
+}
+
+.dfk-map {
+	display: block;
+	width: 100%;
+	height: 300px;
+	border: 0;
+}
+
+.dfk-pager {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-top: 24px;
+	padding-top: 24px;
+	border-top: 1px solid var(--dfk-red);
+}
+
+.dfk-pager-next {
+	text-align: right;
+}
+
+.dfk-side {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.dfk-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 16px;
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
+}
+
+.dfk-panel img {
+	width: 100%;
+	height: auto;
+	margin-bottom: 8px;
+	border-radius: 6px;
+}
+
+.dfk-panel p {
+	margin: 0;
+}
+
+@media (min-width: 900px) {
+	.dfk-head-inner {
+		flex-direction: row;
+		justify-content: space-between;
+		align-items: flex-end;
+	}
+
+	.dfk-head-main {
+		flex: 1;
+	}
+
+	.dfk-facts {
+		flex-direction: row;
+		gap: 0;
+	}
+
+	.dfk-facts > div {
+		flex: 1;
+		padding: 0 20px;
+		border-left: 1px solid var(--dfk-line);
+	}
+
+	.dfk-facts > div:first-child {
+		padding-left: 0;
+		border-left: 0;
+	}
+
+	.dfk-share {
+		justify-content: flex-end;
+		width: 300px;
+	}
+
+	.dfk-share-title {
+		text-align: right;
+	}
+
+	.dfk-layout {
+		flex-direction: row;
+		align-items: flex-start;
+	}
+
+	.dfk-main {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.dfk-side {
+		flex: 0 0 300px;
+	}
+}
+
+@media print {
+	.dfk-share,
+	.dfk-filter,
+	.dfk-map,
+	.dfk-pager,
+	.dfk-panel .dfk-button {
+		display: none;
+	}
+}
