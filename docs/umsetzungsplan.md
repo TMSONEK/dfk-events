@@ -43,7 +43,7 @@ Jede Etappe wird auf Staging geprüft und freigegeben, bevor die nächste beginn
 ## 3. Voraussetzungen
 
 - Zugang zu Staging bei Mittwald (PHP 8.1, MySQL 8.0 oder MariaDB 10.6)
-- CSV mit den Veranstaltern aus der MV, für Etappe 1
+- ~~CSV mit den Veranstaltern aus der MV~~ entfällt: die MV legt die Veranstalter im WP-Admin neu an (18.12.2026)
 - Absenderadresse und zentrale Kontaktadresse, für Etappe 3
 - Vor der Produktivsetzung: MV liest die neuen Views, App-Backend liest den neuen Endpunkt
 

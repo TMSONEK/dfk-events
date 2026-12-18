@@ -150,7 +150,7 @@ Startwerte per Migration; Pflege über das CRM (`UPDATE` nur auf `value`).
 
 ### 3.7 Veranstalter – Taxonomie `dfk_unit`
 
-Jede Veranstaltung hat genau einen Veranstalter aus der MV-Liste `T_Veranstalter` (einmaliger CSV-Import, danach Pflege im WP-Admin).
+Jede Veranstaltung hat genau einen Veranstalter aus der MV-Liste `T_Veranstalter` (kein Import: die MV legt die Veranstalter im WP-Admin neu an, 18.12.2026).
 
 | Term-Meta | Bemerkung |
 |---|---|
