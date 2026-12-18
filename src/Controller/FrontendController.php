@@ -13,6 +13,7 @@ use DFK\Events\Repository\EventRepository;
 use DFK\Events\Repository\RegistrationRepository;
 use DFK\Events\Repository\SettingsRepository;
 use DFK\Events\Repository\VenueRepository;
+use DFK\Events\Service\DateText;
 use DFK\Events\Service\EventService;
 
 defined( 'ABSPATH' ) || exit;
@@ -22,8 +23,6 @@ defined( 'ABSPATH' ) || exit;
  */
 class FrontendController {
 
-	private const MONTHS       = array( 1 => 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember' );
-	private const MONTHS_SHORT = array( 1 => 'JAN.', 'FEB.', 'MÄRZ', 'APR.', 'MAI', 'JUNI', 'JULI', 'AUG.', 'SEPT.', 'OKT.', 'NOV.', 'DEZ.' );
 
 	/** Vorlage und Werte für den Inhaltsbereich der aktuellen Seite */
 	private string $template = '';
@@ -35,6 +34,7 @@ class FrontendController {
 		private VenueRepository $venues,
 		private RegistrationRepository $registrations,
 		private SettingsRepository $settings,
+		private BookingController $booking,
 	) {}
 
 	public function register(): void {
@@ -71,6 +71,10 @@ class FrontendController {
 		if ( is_post_type_archive( Plugin::POST_TYPE ) || is_singular( Plugin::POST_TYPE ) ) {
 			$root = dirname( __DIR__, 2 );
 			wp_enqueue_style( 'dfk-events', plugins_url( 'assets/css/frontend.css', $root . '/dfk-events.php' ), array(), (string) filemtime( $root . '/assets/css/frontend.css' ) );
+		}
+		if ( is_singular( Plugin::POST_TYPE ) ) {
+			$root = dirname( __DIR__, 2 );
+			wp_enqueue_script( 'dfk-events-booking', plugins_url( 'assets/js/booking.js', $root . '/dfk-events.php' ), array(), (string) filemtime( $root . '/assets/js/booking.js' ), true );
 		}
 	}
 
@@ -166,7 +170,7 @@ class FrontendController {
 				'url'         => get_permalink( $event->postId ),
 				'image'       => get_the_post_thumbnail( $event->postId, 'medium_large' ),
 				'day'         => $start->format( 'j' ),
-				'month'       => self::MONTHS_SHORT[ (int) $start->format( 'n' ) ],
+				'month'       => DateText::MONTHS_SHORT[ (int) $start->format( 'n' ) ],
 				'unit'        => $units[ $item['unitId'] ]['name'] ?? '',
 				'when'        => $this->cardTime( $event ),
 				'online'      => EventFormat::Onsite !== $event->format,
@@ -178,7 +182,7 @@ class FrontendController {
 
 		$monthOptions = array();
 		foreach ( $overview['months'] as $value ) {
-			$monthOptions[ $value ] = self::MONTHS[ (int) substr( $value, 5, 2 ) ] . ' ' . substr( $value, 0, 4 );
+			$monthOptions[ $value ] = DateText::MONTHS[ (int) substr( $value, 5, 2 ) ] . ' ' . substr( $value, 0, 4 );
 		}
 		$unitOptions = array();
 		foreach ( $units as $unit ) {
@@ -260,6 +264,7 @@ class FrontendController {
 			'unitEmail'     => ( $unit['email'] ?? '' ) ?: $this->settings->get( 'contact_email' ),
 			'closes'        => $closes,
 			'availability'  => $this->availabilityText( $event, $state, $booked ),
+			'form'          => $this->booking->formView( $event, $state ),
 			'mediaNotice'   => $mediaNotice,
 			'address'       => $mapQuery ? $this->locationLines( $event, $venue ) : array(),
 			'directions'    => $venue ? $venue->directions : '',
@@ -312,11 +317,7 @@ class FrontendController {
 	}
 
 	private function longDate( \DateTimeImmutable $date, bool $withYear = true ): string {
-		$text = $date->format( 'j' ) . '. ' . self::MONTHS[ (int) $date->format( 'n' ) ];
-		if ( $withYear ) {
-			$text .= ' ' . $date->format( 'Y' );
-		}
-		return $text;
+		return DateText::long( $date->format( 'Y-m-d H:i:s' ), $withYear );
 	}
 
 	/** "Abgesagt" bzw. "Verschoben", leer bei planmäßigen Veranstaltungen. */

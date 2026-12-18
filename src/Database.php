@@ -9,7 +9,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class Database {
 
-	private const VERSION = 1;
+	// 1: Tabellen, 2: Startwerte für Texte und Einstellungen
+	private const VERSION = 2;
 	private const OPTION  = 'dfk_events_db_version';
 
 	public static function migrate(): void {
@@ -26,8 +27,59 @@ class Database {
 			return;
 		}
 
+		self::insertDefaultSettings();
 		get_role( 'administrator' )?->add_cap( Plugin::CAPABILITY );
 		update_option( self::OPTION, self::VERSION );
+	}
+
+	/**
+	 * Führt $work in einer Datenbanktransaktion aus. Wirft $work eine Ausnahme,
+	 * wird alles zurückgenommen und die Ausnahme weitergereicht.
+	 */
+	public static function transaction( callable $work ): mixed {
+		global $wpdb;
+		$wpdb->query( 'START TRANSACTION' );
+		try {
+			$result = $work();
+			$wpdb->query( 'COMMIT' );
+			return $result;
+		} catch ( \Throwable $error ) {
+			$wpdb->query( 'ROLLBACK' );
+			throw $error;
+		}
+	}
+
+	/** Startwerte (ADR 0010, docs/mailtexte.md); vorhandene Werte, z. B. aus dem CRM, bleiben unverändert. */
+	private static function insertDefaultSettings(): void {
+		global $wpdb;
+		$signature = "\n\nMit freundlichen Grüßen\nIhr DFK – Verband für Fach- und Führungskräfte e.V.";
+
+		$defaults = array(
+			'mail_from_name'                 => 'DFK – Verband für Fach- und Führungskräfte e.V.',
+			'mail_from_address'              => '', // leer = Absender von WordPress
+			'contact_email'                  => '',
+			'media_notice'                   => '',
+			'purge_days'                     => '30',
+			'mail_booking_confirmed_subject' => 'Ihre Anmeldung: {veranstaltung} am {datum}',
+			'mail_booking_confirmed_body'    => "Guten Tag {vorname} {nachname},\n\nvielen Dank für Ihre Anmeldung. Wir freuen uns, Sie bei folgender Veranstaltung begrüßen zu dürfen:\n\n{veranstaltung}\n{datum}, {uhrzeit}\n{ort}\nVeranstalter: {veranstalter}\n\nAngemeldete Personen:\n{teilnehmerliste}\n\nAlle Informationen zur Veranstaltung: {link}\n\nFalls Sie oder eine der angemeldeten Personen nicht teilnehmen können, geben Sie uns bitte kurz Bescheid: {kontakt}" . $signature,
+			'mail_booking_waitlist_subject'  => 'Warteliste: {veranstaltung} am {datum}',
+			'mail_booking_waitlist_body'     => "Guten Tag {vorname} {nachname},\n\nvielen Dank für Ihr Interesse. Die Veranstaltung ist derzeit ausgebucht. Wir haben Ihre Anmeldung daher auf die Warteliste gesetzt:\n\n{veranstaltung}\n{datum}, {uhrzeit}\n{ort}\n\nPersonen auf der Warteliste:\n{teilnehmerliste}\n\nSobald ein Platz frei wird, melden wir uns bei Ihnen. Verbindlich ist Ihre Anmeldung erst, wenn wir Ihnen den Platz bestätigt haben." . $signature,
+			'mail_cancelled_subject'         => 'Stornierung: {veranstaltung} am {datum}',
+			'mail_cancelled_body'            => "Guten Tag {vorname} {nachname},\n\nwir bestätigen die Stornierung Ihrer Anmeldung bzw. einzelner Personen für:\n\n{veranstaltung}\n{datum}, {uhrzeit}\n\nAktueller Stand Ihrer Buchung:\n{teilnehmerliste}\n\nBei Fragen erreichen Sie uns unter {kontakt}." . $signature,
+			'mail_changed_subject'           => 'Änderung Ihrer Anmeldung: {veranstaltung} am {datum}',
+			'mail_changed_body'              => "Guten Tag {vorname} {nachname},\n\nan Ihrer Anmeldung hat sich etwas geändert:\n\n{veranstaltung}\n{datum}, {uhrzeit}\n{ort}\n\nAktueller Stand Ihrer Buchung:\n{teilnehmerliste}\n\nAlle Informationen zur Veranstaltung: {link}\n\nBei Fragen erreichen Sie uns unter {kontakt}." . $signature,
+		);
+
+		foreach ( $defaults as $key => $value ) {
+			$wpdb->query(
+				$wpdb->prepare(
+					"INSERT IGNORE INTO {$wpdb->prefix}dfk_settings (setting_key, value, updated_at) VALUES (%s, %s, %s)",
+					$key,
+					$value,
+					self::now()
+				)
+			);
+		}
 	}
 
 	/** Aktuelle deutsche Ortszeit, unabhängig von der Zeitzone in den WordPress-Einstellungen. */

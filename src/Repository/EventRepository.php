@@ -23,6 +23,19 @@ class EventRepository {
 	}
 
 	/**
+	 * Liest die Veranstaltung und sperrt ihre Zeile bis zum Ende der Transaktion. So werden gleichzeitige
+	 * Buchungen derselben Veranstaltung nacheinander abgearbeitet und können nicht überbuchen.
+	 */
+	public function findForUpdate( int $postId ): ?Event {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}dfk_events WHERE post_id = %d FOR UPDATE", $postId ), ARRAY_A );
+		if ( ! $row ) {
+			return null;
+		}
+		return $this->toEvent( $row );
+	}
+
+	/**
 	 * Veröffentlichte Veranstaltungen, die noch nicht vorbei sind, nach Beginn sortiert.
 	 *
 	 * @return Event[]

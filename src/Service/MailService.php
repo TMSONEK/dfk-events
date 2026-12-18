@@ -1,0 +1,87 @@
+<?php
+
+namespace DFK\Events\Service;
+
+use DFK\Events\Model\EventFormat;
+use DFK\Events\Model\Registration;
+use DFK\Events\Repository\EventRepository;
+use DFK\Events\Repository\RegistrationRepository;
+use DFK\Events\Repository\SettingsRepository;
+use DFK\Events\Repository\VenueRepository;
+
+/**
+ * Automatische Mails an die anmeldende Person (ADR 0008), Texte aus dfk_settings (ADR 0010).
+ */
+class MailService {
+
+	public function __construct(
+		private SettingsRepository $settings,
+		private RegistrationRepository $registrations,
+		private EventRepository $events,
+		private VenueRepository $venues,
+	) {}
+
+	/** Bestätigung bzw. Wartelisten-Mail nach einer neuen Buchung. */
+	public function sendBookingMail( int $bookingId ): bool {
+		$people = $this->registrations->forBooking( $bookingId );
+		if ( ! $people ) {
+			return false;
+		}
+		$kind = $people[0]->waitlist ? 'mail_booking_waitlist' : 'mail_booking_confirmed';
+		return $this->send( $kind, $people );
+	}
+
+	/** @param Registration[] $people die anmeldende Person zuerst */
+	private function send( string $kind, array $people ): bool {
+		$booker = $people[0];
+		$event  = $this->events->find( $booker->eventId );
+		if ( ! $event ) {
+			return false;
+		}
+
+		$unit    = $this->events->units()[ $this->events->unitIdOf( $event->postId ) ] ?? null;
+		$contact = ( $unit['email'] ?? '' ) ?: $this->settings->get( 'contact_email' ) ?: get_option( 'admin_email' );
+
+		$place = 'Online-Veranstaltung';
+		$venue = $this->venues->find( (int) $event->venueId );
+		if ( $venue && EventFormat::Online !== $event->format ) {
+			$place = trim( $venue->name . ', ' . $venue->street . ', ' . $venue->postalCode . ' ' . $venue->city, ', ' );
+			if ( EventFormat::Hybrid === $event->format ) {
+				$place .= ' und online';
+			}
+		}
+
+		$list = array();
+		foreach ( $people as $person ) {
+			if ( Registration::STATUS_NOT_ATTENDING !== $person->status ) {
+				$list[] = $person->firstName . ' ' . $person->lastName . ' (' . $person->typeLabel() . ')';
+			}
+		}
+
+		$values = array(
+			'{vorname}'         => $booker->firstName,
+			'{nachname}'        => $booker->lastName,
+			'{veranstaltung}'   => html_entity_decode( get_the_title( $event->postId ), ENT_QUOTES, 'UTF-8' ),
+			'{datum}'           => DateText::withWeekday( $event ),
+			'{uhrzeit}'         => DateText::timeRange( $event ),
+			'{ort}'             => $place,
+			'{veranstalter}'    => $unit['name'] ?? '',
+			'{link}'            => get_permalink( $event->postId ),
+			'{teilnehmerliste}' => implode( "\n", $list ),
+			'{kontakt}'         => $contact,
+		);
+
+		$headers = array();
+		$from    = $this->settings->get( 'mail_from_address' );
+		if ( is_email( $from ) ) {
+			$headers[] = 'From: ' . $this->settings->get( 'mail_from_name' ) . ' <' . $from . '>';
+		}
+
+		return wp_mail(
+			$booker->email,
+			strtr( $this->settings->get( $kind . '_subject' ), $values ),
+			strtr( $this->settings->get( $kind . '_body' ), $values ),
+			$headers
+		);
+	}
+}

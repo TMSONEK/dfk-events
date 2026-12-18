@@ -1,0 +1,175 @@
+<?php
+
+namespace DFK\Events\Service;
+
+use DFK\Events\Database;
+use DFK\Events\Model\Event;
+use DFK\Events\Model\Registration;
+use DFK\Events\Model\RegistrationState;
+use DFK\Events\Repository\EventRepository;
+use DFK\Events\Repository\RegistrationRepository;
+
+/**
+ * Buchen: Prüfung der Angaben, Kapazität, Warteliste, Speichern in einer Transaktion.
+ */
+class BookingService {
+
+	public function __construct(
+		private EventService $eventService,
+		private EventRepository $events,
+		private RegistrationRepository $registrations,
+		private MailService $mail,
+	) {}
+
+	/**
+	 * Legt eine Buchung an.
+	 *
+	 * @param array[] $people        Personen mit first_name, last_name, email, type; die anmeldende Person zuerst
+	 * @param bool    $bookerAttends nimmt die anmeldende Person selbst teil?
+	 * @param int     $userId        WordPress-Benutzer, 0 ohne Login
+	 * @return array{ok: bool, waitlist: bool, errors: string[]}
+	 */
+	public function book( int $eventId, array $people, bool $bookerAttends, int $userId ): array {
+		$event = $this->events->find( $eventId );
+		if ( ! $event ) {
+			return $this->failed( 'Die Veranstaltung wurde nicht gefunden.' );
+		}
+
+		$people = array_map( array( $this, 'normalize' ), $people );
+		$errors = $this->checkPeople( $event, $people, $bookerAttends );
+		if ( $errors ) {
+			return array( 'ok' => false, 'waitlist' => false, 'errors' => $errors );
+		}
+
+		try {
+			$result = Database::transaction(
+				function () use ( $eventId, $people, $bookerAttends, $userId ) {
+					return $this->store( $eventId, $people, $bookerAttends, $userId );
+				}
+			);
+		} catch ( \RuntimeException $error ) {
+			error_log( 'DFK Events: Buchung für Veranstaltung ' . $eventId . ' fehlgeschlagen: ' . $error->getMessage() );
+			return $this->failed( 'Die Anmeldung konnte wegen eines technischen Fehlers nicht gespeichert werden. Bitte versuchen Sie es später erneut.' );
+		}
+
+		if ( $result['ok'] && ! $this->mail->sendBookingMail( $result['bookingId'] ) ) {
+			error_log( 'DFK Events: Bestätigungsmail für Buchung ' . $result['bookingId'] . ' nicht versandt.' );
+		}
+		unset( $result['bookingId'] );
+		return $result;
+	}
+
+	/**
+	 * Prüft die Angaben ohne Datenbank: Pflichtfelder, E-Mail, Teilnehmerart, Personenzahl.
+	 *
+	 * @return string[]
+	 */
+	public function checkPeople( Event $event, array $people, bool $bookerAttends ): array {
+		$errors    = array();
+		$attending = count( $people ) - 1 + ( $bookerAttends ? 1 : 0 );
+
+		foreach ( $people as $index => $person ) {
+			$label = 0 === $index ? 'Anmeldende Person' : 'Person ' . ( $index + 1 );
+
+			if ( '' === $person['first_name'] || '' === $person['last_name'] ) {
+				$errors[] = "$label: Bitte Vor- und Nachnamen angeben.";
+			} elseif ( mb_strlen( $person['first_name'] ) > 100 || mb_strlen( $person['last_name'] ) > 100 ) {
+				$errors[] = "$label: Der Name ist zu lang.";
+			}
+			if ( ! filter_var( $person['email'], FILTER_VALIDATE_EMAIL ) || strlen( $person['email'] ) > 254 ) {
+				$errors[] = "$label: Bitte eine gültige E-Mail-Adresse angeben.";
+			}
+
+			$type = $person['type'];
+			if ( Registration::TYPE_MEMBER !== $type && Registration::TYPE_NON_MEMBER !== $type ) {
+				$errors[] = "$label: Bitte „Mitglied“ oder „Nichtmitglied“ wählen.";
+			} elseif ( 0 < $index || $bookerAttends ) {
+				if ( Registration::TYPE_MEMBER === $type && ! $event->allowMembers ) {
+					$errors[] = "$label: Diese Veranstaltung ist nur für Nichtmitglieder.";
+				}
+				if ( Registration::TYPE_NON_MEMBER === $type && ! $event->allowNonMembers ) {
+					$errors[] = "$label: Diese Veranstaltung ist nur für DFK-Mitglieder.";
+				}
+			}
+		}
+
+		if ( $attending < 1 ) {
+			$errors[] = 'Bitte mindestens eine teilnehmende Person angeben.';
+		} elseif ( $attending > $event->maxPerBooking ) {
+			$errors[] = 'Je Anmeldung sind höchstens ' . $event->maxPerBooking . ' Personen möglich.';
+		}
+		return $errors;
+	}
+
+	/** Läuft in der Transaktion: Veranstaltung sperren, Plätze zählen, speichern. */
+	private function store( int $eventId, array $people, bool $bookerAttends, int $userId ): array {
+		$event = $this->events->findForUpdate( $eventId );
+		if ( ! $event ) {
+			return $this->failed( 'Die Veranstaltung wurde nicht gefunden.' );
+		}
+
+		$booked = $this->registrations->bookedSeats( array( $eventId ) )[ $eventId ] ?? 0;
+		$state  = $this->eventService->registrationState( $event, $booked, Database::now() );
+		if ( RegistrationState::Open !== $state && RegistrationState::Waitlist !== $state ) {
+			$messages = array(
+				RegistrationState::Full->value      => 'Die Veranstaltung ist leider ausgebucht.',
+				RegistrationState::Closed->value    => 'Die Anmeldung ist bereits geschlossen.',
+				RegistrationState::Cancelled->value => 'Die Veranstaltung ist abgesagt.',
+			);
+			return $this->failed( $messages[ $state->value ] ?? 'Für diese Veranstaltung ist keine Anmeldung möglich.' );
+		}
+
+		if ( ! $event->allowMultipleBookings && $this->registrations->hasBooking( $eventId, $people[0]['email'] ) ) {
+			return $this->failed( 'Mit dieser E-Mail-Adresse liegt bereits eine Anmeldung vor. Für Änderungen wenden Sie sich bitte an den Veranstalter.' );
+		}
+
+		// Passt die Buchung nicht vollständig in die freien Plätze, kommt sie ganz auf die Warteliste (ADR 0008).
+		$attending = count( $people ) - 1 + ( $bookerAttends ? 1 : 0 );
+		$fits      = null === $event->capacity || $booked + $attending <= $event->capacity;
+		if ( ! $fits && ! $event->waitlistEnabled ) {
+			$left = max( 0, $event->capacity - $booked );
+			return $this->failed( 1 === $left ? 'Es ist nur noch 1 Platz frei.' : "Es sind nur noch $left Plätze frei." );
+		}
+
+		$rows = array();
+		foreach ( $people as $index => $person ) {
+			$status = Registration::STATUS_ACTIVE;
+			if ( 0 === $index && ! $bookerAttends ) {
+				$status = Registration::STATUS_NOT_ATTENDING;
+			}
+			$rows[] = new Registration(
+				id: 0,
+				eventId: $eventId,
+				bookingId: 0,
+				isBooker: 0 === $index,
+				userId: 0 === $index && $userId > 0 ? $userId : null,
+				firstName: $person['first_name'],
+				lastName: $person['last_name'],
+				email: $person['email'],
+				attendeeType: $person['type'],
+				status: $status,
+				waitlist: ! $fits,
+			);
+		}
+
+		return array(
+			'ok'        => true,
+			'waitlist'  => ! $fits,
+			'errors'    => array(),
+			'bookingId' => $this->registrations->insertBooking( $rows ),
+		);
+	}
+
+	private function normalize( array $person ): array {
+		return array(
+			'first_name' => trim( (string) ( $person['first_name'] ?? '' ) ),
+			'last_name'  => trim( (string) ( $person['last_name'] ?? '' ) ),
+			'email'      => strtolower( trim( (string) ( $person['email'] ?? '' ) ) ),
+			'type'       => (string) ( $person['type'] ?? '' ),
+		);
+	}
+
+	private function failed( string $message ): array {
+		return array( 'ok' => false, 'waitlist' => false, 'errors' => array( $message ) );
+	}
+}

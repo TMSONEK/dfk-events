@@ -58,8 +58,12 @@ the_post(); // für the_content()
 			<?php endif; ?>
 
 			<?php if ( $view['availability'] ) : ?>
-				<div id="anmeldung" class="dfk-availability">
-					<p><?php echo esc_html( $view['availability'] ); ?></p>
+				<div id="anmeldung" class="dfk-registration">
+					<p class="dfk-availability"><?php echo esc_html( $view['availability'] ); ?></p>
+					<?php
+					$form = $view['form'];
+					require __DIR__ . '/booking-form.php';
+					?>
 				</div>
 			<?php endif; ?>
 

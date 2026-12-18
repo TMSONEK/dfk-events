@@ -2,6 +2,7 @@
 
 namespace DFK\Events;
 
+use DFK\Events\Controller\BookingController;
 use DFK\Events\Controller\EventAdminController;
 use DFK\Events\Controller\FrontendController;
 use DFK\Events\Controller\MasterDataController;
@@ -9,8 +10,10 @@ use DFK\Events\Repository\EventRepository;
 use DFK\Events\Repository\RegistrationRepository;
 use DFK\Events\Repository\SettingsRepository;
 use DFK\Events\Repository\VenueRepository;
+use DFK\Events\Service\BookingService;
 use DFK\Events\Service\EventService;
 use DFK\Events\Service\GeoService;
+use DFK\Events\Service\MailService;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -29,9 +32,11 @@ class Plugin {
 	public function register(): void {
 		add_action( 'init', array( $this, 'registerTypes' ) );
 		add_action( 'init', array( $this, 'refreshRewriteRules' ), 20 );
+		add_action( 'after_setup_theme', array( $this, 'enableThumbnails' ), 100 );
 
-		// Nach einem Update per Upload läuft kein Aktivierungs-Hook, daher hier prüfen.
-		add_action( 'admin_init', array( Database::class, 'migrate' ) );
+		// Nach einem Update per Upload läuft kein Aktivierungs-Hook, daher bei jedem Aufruf prüfen
+		// (kostet nur den Blick in eine ohnehin geladene Option).
+		add_action( 'init', array( Database::class, 'migrate' ), 5 );
 
 		$events  = new EventRepository();
 		$venues  = new VenueRepository();
@@ -39,7 +44,25 @@ class Plugin {
 
 		( new EventAdminController( $service, $events, $venues ) )->register();
 		( new MasterDataController( $venues, $events, new GeoService() ) )->register();
-		( new FrontendController( $service, $events, $venues, new RegistrationRepository(), new SettingsRepository() ) )->register();
+		$registrations = new RegistrationRepository();
+		$settings      = new SettingsRepository();
+		$mail          = new MailService( $settings, $registrations, $events, $venues );
+		$booking       = new BookingController( new BookingService( $service, $events, $registrations, $mail ) );
+		$booking->register();
+		( new FrontendController( $service, $events, $venues, $registrations, $settings, $booking ) )->register();
+	}
+
+	/** Beitragsbilder für Veranstaltungen, auch wenn das Theme sie nur für bestimmte Typen erlaubt. */
+	public function enableThumbnails(): void {
+		$support = get_theme_support( 'post-thumbnails' );
+		if ( true === $support ) {
+			return;
+		}
+		$types = array( self::POST_TYPE );
+		if ( is_array( $support ) && isset( $support[0] ) && is_array( $support[0] ) ) {
+			$types = array_merge( $support[0], $types );
+		}
+		add_theme_support( 'post-thumbnails', $types );
 	}
 
 	public function refreshRewriteRules(): void {
