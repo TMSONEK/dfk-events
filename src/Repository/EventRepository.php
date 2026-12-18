@@ -152,6 +152,25 @@ class EventRepository {
 		return $list;
 	}
 
+	/**
+	 * Veranstaltungen, deren Ende vor $before liegt und deren Anmeldungen noch nicht gelöscht sind.
+	 *
+	 * @return int[]
+	 */
+	public function duePurge( string $before ): array {
+		global $wpdb;
+		return array_map(
+			'intval',
+			$wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->prefix}dfk_events WHERE ends_at < %s AND purged_at IS NULL", $before ) )
+		);
+	}
+
+	public function markPurged( int $postId ): void {
+		global $wpdb;
+		$now = Database::now();
+		$wpdb->update( $wpdb->prefix . 'dfk_events', array( 'purged_at' => $now, 'updated_at' => $now ), array( 'post_id' => $postId ) );
+	}
+
 	/** Setzt nur updated_at, damit die MV auch Änderungen an Titel und Veröffentlichung bemerkt. */
 	public function touch( int $postId ): void {
 		global $wpdb;

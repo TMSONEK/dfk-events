@@ -163,6 +163,10 @@ Reine Online-Veranstaltungen gehören immer dem DFK; hybride dem Veranstalter vo
 
 ## 4. Views für die MV
 
+Angelegt per Migration 6 (18.12.2026).
+
+Zugang: Die MV braucht einen eigenen MySQL-Benutzer mit `SELECT` auf die vier Views. Er wird bei Mittwald angelegt, sobald die MV angebunden wird; ob die MV die Datenbank direkt oder per SSH-Tunnel erreicht, ist mit Mittwald zu klären.
+
 Die MV liest nur diese Views. Sie bilden die künftigen MV-Tabellen `T_Veranstaltungen`, `T_Veranstaltungsorte` und `T_Veranstaltungen_Anmeldungen` nahezu 1:1 ab.
 
 **`wp_dfk_mv_orte_v1`**
@@ -204,7 +208,8 @@ Die MV liest nur diese Views. Sie bilden die künftigen MV-Tabellen `T_Veranstal
 | `MitgliedNr`, `MVStatus`, `MVGeprueftAm` | `mv_member_no`, `mv_status`, `mv_updated_at` (von der MV zurückgeschrieben) |
 | `Status` | `aktiv`, `storniert`, `nimmt_nicht_teil` |
 | `Warteliste` | `waitlist` |
-| `Zusatzangaben` | `extra_values` als JSON, **ohne** sensible Felder |
+| `DRE` | Zeitpunkt der datenschutzrechtlichen Einwilligung (`extra_values._dre`), NULL = keine |
+| `Zusatzangaben` | `extra_values` als JSON, ohne `_dre`, **ohne** sensible Felder |
 | `Anmeldedatum` | `created_at` |
 | `LastUpdate` | `updated_at` |
 

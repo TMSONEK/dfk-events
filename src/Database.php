@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 class Database {
 
 	// 1: Tabellen, 2: Startwerte für Texte und Einstellungen
-	private const VERSION = 5;
+	private const VERSION = 6;
 	private const OPTION  = 'dfk_events_db_version';
 
 	/** Absender der Mails (Captain, 18.12.2026) */
@@ -41,6 +41,7 @@ class Database {
 		}
 
 		self::insertDefaultSettings();
+		self::createViews(); // Fehler werden protokolliert; die Website funktioniert auch ohne Views
 		get_role( 'administrator' )?->add_cap( Plugin::CAPABILITY );
 		update_option( self::OPTION, self::VERSION );
 	}
@@ -112,6 +113,69 @@ class Database {
 	public static function now(): string {
 		return ( new \DateTimeImmutable( 'now', new \DateTimeZone( 'Europe/Berlin' ) ) )->format( 'Y-m-d H:i:s' );
 	}
+
+	/**
+	 * Views für die MV (docs/datenbankschema.md Abschnitt 4). Die MV liest nur diese Views; bei
+	 * Änderungen an der Spaltenform kommt eine neue Version (_v2), die alte bleibt bis zur Umstellung.
+	 * Liefert false, wenn eine View nicht angelegt werden konnte (z. B. fehlendes Recht CREATE VIEW).
+	 */
+	private static function createViews(): bool {
+		global $wpdb;
+		$p = $wpdb->prefix;
+
+		$views = array(
+			"{$p}dfk_mv_orte_v1" => "SELECT v.id AS OrtID, v.name AS Name, v.street AS Strasse, v.postal_code AS PLZ, v.city AS Stadt,
+				v.lat AS Lat, v.lng AS Lng, v.updated_at AS LastUpdate
+				FROM {$p}dfk_venues v",
+
+			"{$p}dfk_mv_veranstaltungen_v1" => "SELECT e.post_id AS VeranstaltungID, p.post_title AS Titel,
+				CAST(um.meta_value AS UNSIGNED) AS VeranstalterInterneID, t.name AS Veranstalter,
+				e.starts_at AS Startdatum, e.ends_at AS Enddatum, e.registration_closes_at AS Anmeldeschluss,
+				e.format AS Format, e.venue_id AS OrtID, v.name AS Ort, v.postal_code AS PLZ, v.city AS Stadt,
+				e.status AS Status, e.capacity AS MaxTeilnehmer, (p.post_status = 'publish') AS Veroeffentlicht,
+				e.updated_at AS LastUpdate
+				FROM {$p}dfk_events e
+				JOIN {$wpdb->posts} p ON p.ID = e.post_id
+				LEFT JOIN {$wpdb->term_relationships} tr ON tr.object_id = e.post_id
+					AND tr.term_taxonomy_id IN (SELECT term_taxonomy_id FROM {$wpdb->term_taxonomy} WHERE taxonomy = 'dfk_unit')
+				LEFT JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+				LEFT JOIN {$wpdb->terms} t ON t.term_id = tt.term_id
+				LEFT JOIN {$wpdb->termmeta} um ON um.term_id = t.term_id AND um.meta_key = 'mv_veranstalter_id'
+				LEFT JOIN {$p}dfk_venues v ON v.id = e.venue_id
+				WHERE p.post_status <> 'trash'",
+
+			// DRE: Zeitpunkt der datenschutzrechtlichen Einwilligung, NULL = keine
+			"{$p}dfk_mv_anmeldungen_v1" => "SELECT r.id AS AnmeldungID, r.event_id AS VeranstaltungID, r.booking_id AS BuchungID,
+				IF(r.is_booker = 1, 'H', 'B') AS GastStatus,
+				r.first_name AS Vorname, r.last_name AS Nachname, r.email AS EMail,
+				IF(r.attendee_type = 'member', 'Mitglied', 'Nichtmitglied') AS TeilnehmerartAngabe,
+				r.mv_member_no AS MitgliedNr, r.mv_status AS MVStatus, r.mv_updated_at AS MVGeprueftAm,
+				CASE r.status WHEN 'active' THEN 'aktiv' WHEN 'cancelled' THEN 'storniert' ELSE 'nimmt_nicht_teil' END AS Status,
+				r.waitlist AS Warteliste,
+				CAST(JSON_UNQUOTE(JSON_EXTRACT(r.extra_values, '$._dre')) AS DATETIME) AS DRE,
+				JSON_REMOVE(r.extra_values, '$._dre') AS Zusatzangaben,
+				r.created_at AS Anmeldedatum, r.updated_at AS LastUpdate
+				FROM {$p}dfk_registrations r",
+
+			// Zusatzangaben als Zeilen: Felddefinition der Veranstaltung mal Werte der Anmeldung
+			"{$p}dfk_mv_zusatzangaben_v1" => "SELECT r.id AS AnmeldungID, f.field_key AS Feld, f.label AS Bezeichnung,
+				JSON_UNQUOTE(JSON_EXTRACT(r.extra_values, CONCAT('$.\"', f.field_key, '\"'))) AS Wert
+				FROM {$p}dfk_registrations r
+				JOIN {$p}dfk_events e ON e.post_id = r.event_id
+				JOIN JSON_TABLE(e.extra_fields, '$[*]' COLUMNS (field_key VARCHAR(64) PATH '$.key', label VARCHAR(200) PATH '$.label')) f
+				WHERE JSON_EXTRACT(r.extra_values, CONCAT('$.\"', f.field_key, '\"')) IS NOT NULL",
+		);
+
+		$ok = true;
+		foreach ( $views as $name => $select ) {
+			if ( false === $wpdb->query( "CREATE OR REPLACE VIEW $name AS $select" ) ) {
+				error_log( 'DFK Events: View ' . $name . ' konnte nicht angelegt werden: ' . $wpdb->last_error );
+				$ok = false;
+			}
+		}
+		return $ok;
+	}
+
 
 	private static function missingTables(): array {
 		global $wpdb;

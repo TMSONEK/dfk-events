@@ -169,6 +169,12 @@ class RegistrationRepository {
 		);
 	}
 
+	/** Löscht alle Anmeldungen einer Veranstaltung (Bereinigung nach Frist). */
+	public function deleteForEvent( int $eventId ): void {
+		global $wpdb;
+		$wpdb->delete( $wpdb->prefix . 'dfk_registrations', array( 'event_id' => $eventId ) );
+	}
+
 	private function toRegistration( array $row ): Registration {
 		return new Registration(
 			id: (int) $row['id'],

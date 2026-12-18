@@ -31,4 +31,4 @@ $dfk_events_plugin = new DFK\Events\Plugin();
 $dfk_events_plugin->register();
 
 register_activation_hook( __FILE__, array( $dfk_events_plugin, 'activate' ) );
-register_deactivation_hook( __FILE__, 'flush_rewrite_rules' );
+register_deactivation_hook( __FILE__, array( $dfk_events_plugin, 'deactivate' ) );

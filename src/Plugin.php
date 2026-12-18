@@ -7,6 +7,7 @@ use DFK\Events\Controller\EventAdminController;
 use DFK\Events\Controller\FrontendController;
 use DFK\Events\Controller\MasterDataController;
 use DFK\Events\Controller\RegistrationAdminController;
+use DFK\Events\Controller\RestController;
 use DFK\Events\Repository\EventRepository;
 use DFK\Events\Repository\RegistrationRepository;
 use DFK\Events\Repository\SettingsRepository;
@@ -15,6 +16,7 @@ use DFK\Events\Service\BookingService;
 use DFK\Events\Service\EventService;
 use DFK\Events\Service\GeoService;
 use DFK\Events\Service\MailService;
+use DFK\Events\Service\PurgeService;
 use DFK\Events\Service\RegistrationService;
 
 defined( 'ABSPATH' ) || exit;
@@ -51,6 +53,13 @@ class Plugin {
 		( new MasterDataController( $venues, $events, new GeoService() ) )->register();
 		( new RegistrationAdminController( new RegistrationService( $events, $registrations, $mail ), $events, $registrations ) )->register();
 
+		( new RestController( $service, $events, $venues, $registrations ) )->register();
+
+		// Tägliche Bereinigung der Anmeldungen (ADR 0005)
+		$purge = new PurgeService( $events, $registrations, $settings );
+		add_action( PurgeService::HOOK, array( $purge, 'run' ) );
+		add_action( 'init', array( $this, 'scheduleCron' ) );
+
 		$booking = new BookingController( new BookingService( $service, $events, $registrations, $mail ), $settings );
 		$booking->register();
 		( new FrontendController( $service, $events, $venues, $registrations, $settings, $booking ) )->register();
@@ -74,6 +83,18 @@ class Plugin {
 			flush_rewrite_rules();
 			update_option( 'dfk_events_rewrite_version', self::REWRITE_VERSION );
 		}
+	}
+
+	/** Plant die tägliche Bereinigung ein, falls noch nicht geschehen (auch nach Update per Upload). */
+	public function scheduleCron(): void {
+		if ( ! wp_next_scheduled( PurgeService::HOOK ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', PurgeService::HOOK );
+		}
+	}
+
+	public function deactivate(): void {
+		wp_clear_scheduled_hook( PurgeService::HOOK );
+		flush_rewrite_rules();
 	}
 
 	public function activate(): void {
