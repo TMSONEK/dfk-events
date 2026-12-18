@@ -10,8 +10,11 @@ defined( 'ABSPATH' ) || exit;
 class Database {
 
 	// 1: Tabellen, 2: Startwerte für Texte und Einstellungen
-	private const VERSION = 3;
+	private const VERSION = 4;
 	private const OPTION  = 'dfk_events_db_version';
+
+	/** Absender der Mails (Captain, 18.12.2026) */
+	private const MAIL_FROM = 'events@dfk.eu';
 
 	/** Foto- und Filmhinweis (Text vom DFK, 18.12.2026); erste Zeile = Überschrift, Absätze durch Leerzeilen. */
 	private const MEDIA_NOTICE = "Einwilligung zu Foto- und Filmaufnahmen sowie deren Veröffentlichung\n\n"
@@ -63,7 +66,7 @@ class Database {
 
 		$defaults = array(
 			'mail_from_name'                 => 'DFK – Verband für Fach- und Führungskräfte e.V.',
-			'mail_from_address'              => '', // leer = Absender von WordPress
+			'mail_from_address'              => self::MAIL_FROM, // leer = Absender von WordPress
 			'contact_email'                  => '',
 			'media_notice'                   => self::MEDIA_NOTICE,
 			'purge_days'                     => '30',
@@ -88,14 +91,17 @@ class Database {
 			);
 		}
 
-		// Version 3: Der Foto-Hinweis war in Version 2 leer angelegt worden.
-		$wpdb->query(
-			$wpdb->prepare(
-				"UPDATE {$wpdb->prefix}dfk_settings SET value = %s, updated_at = %s WHERE setting_key = 'media_notice' AND value = ''",
-				self::MEDIA_NOTICE,
-				self::now()
-			)
-		);
+		// Versionen 3 und 4: Foto-Hinweis und Absender waren in Version 2 leer angelegt worden.
+		foreach ( array( 'media_notice' => self::MEDIA_NOTICE, 'mail_from_address' => self::MAIL_FROM ) as $key => $value ) {
+			$wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$wpdb->prefix}dfk_settings SET value = %s, updated_at = %s WHERE setting_key = %s AND value = ''",
+					$value,
+					self::now(),
+					$key
+				)
+			);
+		}
 	}
 
 	/** Aktuelle deutsche Ortszeit, unabhängig von der Zeitzone in den WordPress-Einstellungen. */
