@@ -108,6 +108,14 @@ $dfk_person = function ( string $name, array $person, array $types, bool $isBook
 		</div>
 		<input type="hidden" name="dfk_token" value="<?php echo esc_attr( $form['token'] ); ?>">
 
+		<?php if ( $form['consentText'] ) : ?>
+			<fieldset class="dfk-consent">
+				<legend>Datenschutzrechtliche Einwilligung *</legend>
+				<label class="dfk-check"><input type="checkbox" name="dfk_booking[consent]" <?php checked( $form['input']['consent'] ); ?>> Ja</label>
+				<p class="dfk-small"><?php echo make_clickable( esc_html( $form['consentText'] ) ); ?></p>
+			</fieldset>
+		<?php endif; ?>
+
 		<?php if ( $form['privacyUrl'] ) : ?>
 			<p class="dfk-small">Hinweise zur Verarbeitung Ihrer Daten finden Sie in unserer <a href="<?php echo esc_url( $form['privacyUrl'] ); ?>" target="_blank" rel="noopener">Datenschutzerklärung</a>.</p>
 		<?php endif; ?>

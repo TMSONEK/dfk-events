@@ -51,7 +51,7 @@ class Plugin {
 		( new MasterDataController( $venues, $events, new GeoService() ) )->register();
 		( new RegistrationAdminController( new RegistrationService( $events, $registrations, $mail ), $events, $registrations ) )->register();
 
-		$booking = new BookingController( new BookingService( $service, $events, $registrations, $mail ) );
+		$booking = new BookingController( new BookingService( $service, $events, $registrations, $mail ), $settings );
 		$booking->register();
 		( new FrontendController( $service, $events, $venues, $registrations, $settings, $booking ) )->register();
 	}

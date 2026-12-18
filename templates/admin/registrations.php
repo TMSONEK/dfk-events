@@ -12,6 +12,7 @@
 use DFK\Events\Controller\RegistrationAdminController;
 use DFK\Events\Model\Registration;
 use DFK\Events\Plugin;
+use DFK\Events\Service\BookingService;
 use DFK\Events\Service\ExtraFields;
 
 defined( 'ABSPATH' ) || exit;
@@ -65,6 +66,7 @@ defined( 'ABSPATH' ) || exit;
 							<?php foreach ( $view['fields'] as $field ) : ?>
 								<th><?php echo esc_html( $field['label'] . ( $field['hidden'] ? ' (ausgeblendet)' : '' ) ); ?></th>
 							<?php endforeach; ?>
+							<th>DRE</th>
 							<th>Angemeldet am</th>
 							<th>Aktionen</th>
 						</tr>
@@ -85,6 +87,7 @@ defined( 'ABSPATH' ) || exit;
 									<?php foreach ( $view['fields'] as $field ) : ?>
 										<td><?php echo nl2br( esc_html( ExtraFields::display( $field, (string) ( $person->extraValues[ $field['key'] ] ?? '' ) ) ) ); ?></td>
 									<?php endforeach; ?>
+									<td><?php echo isset( $person->extraValues[ BookingService::CONSENT_KEY ] ) ? 'Ja' : ''; ?></td>
 									<td><?php echo $person->isBooker ? esc_html( ( new \DateTimeImmutable( $person->createdAt ) )->format( 'd.m.Y H:i' ) ) : ''; ?></td>
 									<td>
 										<?php if ( Registration::STATUS_ACTIVE === $person->status ) : ?>

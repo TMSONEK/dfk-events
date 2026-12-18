@@ -10,11 +10,14 @@ defined( 'ABSPATH' ) || exit;
 class Database {
 
 	// 1: Tabellen, 2: Startwerte für Texte und Einstellungen
-	private const VERSION = 4;
+	private const VERSION = 5;
 	private const OPTION  = 'dfk_events_db_version';
 
 	/** Absender der Mails (Captain, 18.12.2026) */
 	private const MAIL_FROM = 'events@dfk.eu';
+
+	/** Datenschutzrechtliche Einwilligung (DRE), Text aus dem bisherigen Anmeldeformular; Pflicht für die anmeldende Person (Captain, 18.12.2026) */
+	private const CONSENT_TEXT = 'Ich bin damit einverstanden, dass der DFK - Verband für Fach- und Führungskräfte und die verbundene Service Gesellschaft (DFK-Kompetenz GmbH) die von mir mitgeteilten Daten verarbeiten darf, um mir in unregelmäßigen Abständen weitere Informationen zu interessanten Angeboten, Neuigkeiten und Veranstaltungen an die gewählte E-Mail-Adresse zu senden. Meine Daten dürfen für diese Zwecke auch an die Service Gesellschaft des DFK weitergegeben und von dieser verarbeitet werden. Ich kann der Zusendung jederzeit widersprechen indem ich auf den entsprechenden Link in der erhaltenen E-Mail klicke oder eine eMail an mitgliederverwaltung@dfk.eu sende.';
 
 	/** Foto- und Filmhinweis (Text vom DFK, 18.12.2026); erste Zeile = Überschrift, Absätze durch Leerzeilen. */
 	private const MEDIA_NOTICE = "Einwilligung zu Foto- und Filmaufnahmen sowie deren Veröffentlichung\n\n"
@@ -69,6 +72,7 @@ class Database {
 			'mail_from_address'              => self::MAIL_FROM, // leer = Absender von WordPress
 			'contact_email'                  => '',
 			'media_notice'                   => self::MEDIA_NOTICE,
+			'consent_text'                   => self::CONSENT_TEXT,
 			'purge_days'                     => '30',
 			'mail_booking_confirmed_subject' => 'Ihre Anmeldung: {veranstaltung} am {datum}',
 			'mail_booking_confirmed_body'    => "Guten Tag {vorname} {nachname},\n\nvielen Dank für Ihre Anmeldung. Wir freuen uns, Sie bei folgender Veranstaltung begrüßen zu dürfen:\n\n{veranstaltung}\n{datum}, {uhrzeit}\n{ort}\nVeranstalter: {veranstalter}\n\nAngemeldete Personen:\n{teilnehmerliste}\n\nAlle Informationen zur Veranstaltung: {link}\n\nFalls Sie oder eine der angemeldeten Personen nicht teilnehmen können, geben Sie uns bitte kurz Bescheid: {kontakt}" . $signature,

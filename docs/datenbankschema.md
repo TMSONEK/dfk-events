@@ -126,6 +126,8 @@ Definition in `wp_dfk_events.extra_fields`:
 
 Werte in `wp_dfk_registrations.extra_values` als `{ "ausweis": "<verschlüsselt>", "essen": "Vegetarisch" }`. Felder mit `scope = booking` stehen nur in der Anmelderzeile.
 
+**Datenschutzrechtliche Einwilligung (DRE):** Pflicht im Formular, Text in `wp_dfk_settings.consent_text`. Die anmeldende Person gibt sie stillschweigend auch für ihre Begleitpersonen (Vorgabe der Datenschutzbeauftragten, 18.12.2026). Gespeichert wird der Zeitpunkt in `extra_values` jeder Person der Buchung unter dem Schlüssel `_dre`, z. B. `{ "_dre": "2027-01-05 10:12:00" }`. Zusatzfelder bekommen nie einen Schlüssel mit führendem `_`.
+
 Regeln (freigegeben 18.11.2026):
 - Pflege in der Metabox der Veranstaltung; „Felder aus Veranstaltung X übernehmen“ statt Vorlagen.
 - Sensible Werte werden einzeln verschlüsselt (Schlüssel in `wp-config.php`).

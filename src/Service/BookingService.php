@@ -14,6 +14,9 @@ use DFK\Events\Repository\RegistrationRepository;
  */
 class BookingService {
 
+	/** Schlüssel in extra_values; beginnt mit _, damit kein Zusatzfeld ihn bekommen kann (ExtraFields::newKey) */
+	public const CONSENT_KEY = '_dre';
+
 	public function __construct(
 		private EventService $eventService,
 		private EventRepository $events,
@@ -28,9 +31,10 @@ class BookingService {
 	 * @param bool    $bookerAttends nimmt die anmeldende Person selbst teil?
 	 * @param int     $userId        WordPress-Benutzer, 0 ohne Login
 	 * @param array   $bookingValues Zusatzfelder, die einmal je Buchung gelten
+	 * @param bool    $consent       datenschutzrechtliche Einwilligung (DRE) der anmeldenden Person
 	 * @return array{ok: bool, waitlist: bool, errors: string[]}
 	 */
-	public function book( int $eventId, array $people, bool $bookerAttends, int $userId, array $bookingValues = array() ): array {
+	public function book( int $eventId, array $people, bool $bookerAttends, int $userId, array $bookingValues = array(), bool $consent = false ): array {
 		$event = $this->events->find( $eventId );
 		if ( ! $event ) {
 			return $this->failed( 'Die Veranstaltung wurde nicht gefunden.' );
@@ -49,6 +53,17 @@ class BookingService {
 		$check = ExtraFields::check( $event->visibleFields( 'booking' ), $bookingValues, 'Anmeldung' );
 		$people[0]['extra'] += $check['values'];
 		$errors = array_merge( $errors, $check['errors'] );
+
+		// DRE ist Pflicht. Die anmeldende Person gibt sie stillschweigend auch für ihre Begleitpersonen
+		// (Vorgabe der Datenschutzbeauftragten, 18.12.2026); gespeichert wird der Zeitpunkt bei jeder Person.
+		if ( $consent ) {
+			$now = Database::now();
+			foreach ( array_keys( $people ) as $index ) {
+				$people[ $index ]['extra'][ self::CONSENT_KEY ] = $now;
+			}
+		} else {
+			$errors[] = 'Bitte stimmen Sie der datenschutzrechtlichen Einwilligung zu.';
+		}
 
 		if ( $errors ) {
 			return array( 'ok' => false, 'waitlist' => false, 'errors' => $errors );
