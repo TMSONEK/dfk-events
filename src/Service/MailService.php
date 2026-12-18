@@ -31,6 +31,15 @@ class MailService {
 		return $this->send( $kind, $people );
 	}
 
+	/** Mail nach Stornierung ('mail_cancelled') oder Änderung, z. B. Nachrücken ('mail_changed'). */
+	public function sendUpdateMail( int $bookingId, string $kind ): bool {
+		$people = $this->registrations->forBooking( $bookingId );
+		if ( ! $people || ! in_array( $kind, array( 'mail_cancelled', 'mail_changed' ), true ) ) {
+			return false;
+		}
+		return $this->send( $kind, $people );
+	}
+
 	/** @param Registration[] $people die anmeldende Person zuerst */
 	private function send( string $kind, array $people ): bool {
 		$booker = $people[0];
@@ -51,11 +60,20 @@ class MailService {
 			}
 		}
 
+		// Aktueller Stand: wer kommt bzw. auf der Warteliste steht, ohne Stornierte
 		$list = array();
 		foreach ( $people as $person ) {
-			if ( Registration::STATUS_NOT_ATTENDING !== $person->status ) {
-				$list[] = $person->firstName . ' ' . $person->lastName . ' (' . $person->typeLabel() . ')';
+			if ( Registration::STATUS_ACTIVE !== $person->status ) {
+				continue;
 			}
+			$line = $person->firstName . ' ' . $person->lastName . ' (' . $person->typeLabel() . ')';
+			if ( $person->waitlist && 'mail_booking_waitlist' !== $kind ) {
+				$line .= ' – Warteliste';
+			}
+			$list[] = $line;
+		}
+		if ( ! $list ) {
+			$list[] = 'keine Personen mehr angemeldet';
 		}
 
 		$values = array(

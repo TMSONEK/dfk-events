@@ -7,6 +7,7 @@ use DFK\Events\Model\EventFormat;
 use DFK\Events\Model\EventStatus;
 use DFK\Events\Model\RegistrationState;
 use DFK\Events\Repository\EventRepository;
+use DFK\Events\Repository\RegistrationRepository;
 use DFK\Events\Repository\VenueRepository;
 
 /**
@@ -17,6 +18,7 @@ class EventService {
 	public function __construct(
 		private EventRepository $events,
 		private VenueRepository $venues,
+		private RegistrationRepository $registrations,
 	) {}
 
 	/**
@@ -83,7 +85,7 @@ class EventService {
 			$errors[] = 'Bitte mindestens eine Teilnehmerart zulassen.';
 		}
 
-		return $errors;
+		return array_merge( $errors, $this->extraFields( $postId, $input )['errors'] );
 	}
 
 	/** Speichert zuvor mit validate() geprüfte Eingaben. Liefert false bei einem Datenbankfehler. */
@@ -127,6 +129,7 @@ class EventService {
 				allowMultipleBookings: $input['allow_multiple_bookings'],
 				waitlistEnabled: $input['waitlist_enabled'],
 				showMediaNotice: $input['show_media_notice'],
+				extraFields: $this->extraFields( $postId, $input )['fields'],
 			)
 		);
 		if ( $saved ) {
@@ -190,6 +193,23 @@ class EventService {
 			return RegistrationState::Waitlist;
 		}
 		return RegistrationState::Full;
+	}
+
+	/**
+	 * Zusatzfelder aus der Metabox, ergänzt um die Felder einer anderen Veranstaltung, falls gewählt.
+	 * Sobald es Anmeldungen gibt, sind Schlüssel und Typ fest (ExtraFields::fromRows).
+	 *
+	 * @return array{fields: array, errors: string[]}
+	 */
+	private function extraFields( int $postId, array $input ): array {
+		$stored = $this->events->find( $postId )?->extraFields ?? array();
+		$result = ExtraFields::fromRows( $input['extra_fields'] ?? array(), $stored, $this->registrations->existFor( $postId ) );
+
+		$source = $this->events->find( (int) ( $input['copy_fields_from'] ?? 0 ) );
+		if ( $source && $source->postId !== $postId ) {
+			$result['fields'] = ExtraFields::append( $result['fields'], $source->extraFields );
+		}
+		return $result;
 	}
 
 	private function dfkUnitId(): int {

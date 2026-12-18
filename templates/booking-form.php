@@ -7,7 +7,35 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$dfk_person = function ( string $name, array $person, array $types, bool $isBooker ): void {
+/** Ein Zusatzfeld; name ist der Feldname ohne Schlüssel, z. B. dfk_booking[guests][0][extra] */
+$dfk_extra = function ( string $name, array $field, string $value ): void {
+	$name  = $name . '[' . $field['key'] . ']';
+	$label = $field['label'] . ( $field['required'] ? ' *' : '' );
+	if ( 'checkbox' === $field['type'] ) {
+		?>
+		<label class="dfk-check dfk-wide"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( '' !== $value ); ?>> <?php echo esc_html( $label ); ?></label>
+		<?php
+		return;
+	}
+	?>
+	<label class="<?php echo 'textarea' === $field['type'] ? 'dfk-wide' : ''; ?>"><?php echo esc_html( $label ); ?>
+		<?php if ( 'textarea' === $field['type'] ) : ?>
+			<textarea name="<?php echo esc_attr( $name ); ?>" rows="3" maxlength="2000"><?php echo esc_textarea( $value ); ?></textarea>
+		<?php elseif ( 'select' === $field['type'] ) : ?>
+			<select name="<?php echo esc_attr( $name ); ?>">
+				<option value="">– bitte wählen –</option>
+				<?php foreach ( $field['options'] as $option ) : ?>
+					<option value="<?php echo esc_attr( $option ); ?>" <?php selected( $value, $option ); ?>><?php echo esc_html( $option ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		<?php else : ?>
+			<input type="<?php echo 'date' === $field['type'] ? 'date' : 'text'; ?>" name="<?php echo esc_attr( $name ); ?>" maxlength="200" value="<?php echo esc_attr( $value ); ?>">
+		<?php endif; ?>
+	</label>
+	<?php
+};
+
+$dfk_person = function ( string $name, array $person, array $types, bool $isBooker ) use ( $form, $dfk_extra ): void {
 	?>
 	<div class="dfk-fields">
 		<label>Vorname<input type="text" name="<?php echo esc_attr( $name ); ?>[first_name]" maxlength="100" autocomplete="<?php echo $isBooker ? 'given-name' : 'off'; ?>" value="<?php echo esc_attr( $person['first_name'] ); ?>"></label>
@@ -21,6 +49,9 @@ $dfk_person = function ( string $name, array $person, array $types, bool $isBook
 				<?php endforeach; ?>
 			</select>
 		</label>
+		<?php foreach ( $form['personFields'] as $field ) : ?>
+			<?php $dfk_extra( $name . '[extra]', $field, (string) ( $person['extra'][ $field['key'] ] ?? '' ) ); ?>
+		<?php endforeach; ?>
 	</div>
 	<?php
 };
@@ -52,6 +83,13 @@ $dfk_person = function ( string $name, array $person, array $types, bool $isBook
 			<legend>Ihre Angaben</legend>
 			<?php $dfk_person( 'dfk_booking[booker]', $form['input']['booker'], $form['types'], true ); ?>
 			<label class="dfk-check"><input type="checkbox" name="dfk_booking[attends]" <?php checked( $form['input']['attends'] ); ?>> Ich nehme selbst teil</label>
+			<?php if ( $form['bookingFields'] ) : ?>
+				<div class="dfk-fields dfk-booking-fields">
+					<?php foreach ( $form['bookingFields'] as $field ) : ?>
+						<?php $dfk_extra( 'dfk_booking[extra]', $field, (string) ( $form['input']['extra'][ $field['key'] ] ?? '' ) ); ?>
+					<?php endforeach; ?>
+				</div>
+			<?php endif; ?>
 		</fieldset>
 
 		<?php foreach ( $form['input']['guests'] as $index => $guest ) : ?>

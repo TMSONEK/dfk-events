@@ -25,5 +25,12 @@ class Event {
 		public readonly bool $allowMultipleBookings = false,
 		public readonly bool $waitlistEnabled = true,
 		public readonly bool $showMediaNotice = true,
+		/** Zusatzfelder, je Feld: key, label, type, scope, required, options, hidden (siehe ExtraFields) */
+		public readonly array $extraFields = array(),
 	) {}
+
+	/** Zusatzfelder, die im Formular erscheinen (ohne ausgeblendete). */
+	public function visibleFields( string $scope ): array {
+		return array_values( array_filter( $this->extraFields, fn( array $field ) => ! $field['hidden'] && $scope === $field['scope'] ) );
+	}
 }

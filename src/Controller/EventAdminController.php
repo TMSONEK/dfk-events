@@ -7,8 +7,10 @@ use DFK\Events\Model\EventFormat;
 use DFK\Events\Model\EventStatus;
 use DFK\Events\Plugin;
 use DFK\Events\Repository\EventRepository;
+use DFK\Events\Repository\RegistrationRepository;
 use DFK\Events\Repository\VenueRepository;
 use DFK\Events\Service\EventService;
+use DFK\Events\Service\ExtraFields;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -33,6 +35,7 @@ class EventAdminController {
 		private EventService $service,
 		private EventRepository $events,
 		private VenueRepository $venues,
+		private RegistrationRepository $registrations,
 	) {}
 
 	public function register(): void {
@@ -57,9 +60,14 @@ class EventAdminController {
 
 	public function renderMetaBox( \WP_Post $post ): void {
 		// Diese Variablen verwendet das Template.
-		$input  = $this->rejectedInput ?? $this->toInput( $this->events->find( $post->ID ), $this->events->unitIdOf( $post->ID ) );
-		$venues = $this->venues->all();
-		$units  = $this->events->units();
+		$input       = $this->rejectedInput ?? $this->toInput( $this->events->find( $post->ID ), $this->events->unitIdOf( $post->ID ) );
+		$venues      = $this->venues->all();
+		$units       = $this->events->units();
+		$locked      = $this->registrations->existFor( $post->ID ); // Zusatzfelder: Schlüssel und Typ fest
+		$copyFrom    = $this->events->titles( true, $post->ID );
+		$fieldTypes  = ExtraFields::TYPES;
+		$fieldScopes = ExtraFields::SCOPES;
+		$listUrl     = $locked ? RegistrationAdminController::pageUrl( $post->ID ) : '';
 
 		wp_nonce_field( self::NONCE_ACTION, self::NONCE );
 		require dirname( __DIR__, 2 ) . '/templates/admin/event-metabox.php';
@@ -159,6 +167,7 @@ class EventAdminController {
 			'dfk_venue'                    => 'Ort',
 			'taxonomy-' . Plugin::TAXONOMY => 'Veranstalter',
 			'dfk_status'                   => 'Status',
+			'dfk_registrations'            => 'Anmeldungen',
 		);
 	}
 
@@ -194,6 +203,20 @@ class EventAdminController {
 
 			case 'dfk_status':
 				echo esc_html( $event->status->label() );
+				break;
+
+			case 'dfk_registrations':
+				if ( ! $event->registrationEnabled && ! $this->registrations->existFor( $postId ) ) {
+					echo '–';
+					break;
+				}
+				$booked  = $this->registrations->bookedSeats( array( $postId ) )[ $postId ] ?? 0;
+				$waiting = $this->registrations->waitlistCount( $postId );
+				$text    = $booked . ( null === $event->capacity ? '' : ' / ' . $event->capacity );
+				if ( $waiting ) {
+					$text .= ' (+' . $waiting . ' Warteliste)';
+				}
+				echo '<a href="' . esc_url( RegistrationAdminController::pageUrl( $postId ) ) . '">' . esc_html( $text ) . '</a>';
 				break;
 		}
 	}
@@ -233,6 +256,24 @@ class EventAdminController {
 		foreach ( self::CHECK_FIELDS as $field ) {
 			$input[ $field ] = isset( $raw[ $field ] );
 		}
+
+		$input['extra_fields'] = array();
+		foreach ( (array) ( $raw['extra_fields'] ?? array() ) as $row ) {
+			$row = (array) $row;
+			if ( isset( $row['template'] ) ) {
+				continue; // Vorlage für neue Zeilen (JavaScript)
+			}
+			$input['extra_fields'][] = array(
+				'key'      => sanitize_key( $row['key'] ?? '' ),
+				'label'    => sanitize_text_field( $row['label'] ?? '' ),
+				'type'     => sanitize_key( $row['type'] ?? '' ),
+				'scope'    => sanitize_key( $row['scope'] ?? '' ),
+				'required' => isset( $row['required'] ),
+				'options'  => sanitize_textarea_field( $row['options'] ?? '' ),
+				'remove'   => isset( $row['remove'] ),
+			);
+		}
+		$input['copy_fields_from'] = (string) absint( $raw['copy_fields_from'] ?? 0 );
 		return $input;
 	}
 
@@ -258,6 +299,19 @@ class EventAdminController {
 			'allow_multiple_bookings' => $event->allowMultipleBookings,
 			'waitlist_enabled'        => $event->waitlistEnabled,
 			'show_media_notice'       => $event->showMediaNotice,
+			'extra_fields'            => array_map(
+				fn( array $field ) => array(
+					'key'      => $field['key'],
+					'label'    => $field['label'],
+					'type'     => $field['type'],
+					'scope'    => $field['scope'],
+					'required' => $field['required'],
+					'options'  => implode( "\n", $field['options'] ),
+					'remove'   => $field['hidden'],
+				),
+				$event->extraFields
+			),
+			'copy_fields_from'        => '',
 		);
 	}
 

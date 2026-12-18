@@ -6,6 +6,7 @@ use DFK\Events\Controller\BookingController;
 use DFK\Events\Controller\EventAdminController;
 use DFK\Events\Controller\FrontendController;
 use DFK\Events\Controller\MasterDataController;
+use DFK\Events\Controller\RegistrationAdminController;
 use DFK\Events\Repository\EventRepository;
 use DFK\Events\Repository\RegistrationRepository;
 use DFK\Events\Repository\SettingsRepository;
@@ -14,6 +15,7 @@ use DFK\Events\Service\BookingService;
 use DFK\Events\Service\EventService;
 use DFK\Events\Service\GeoService;
 use DFK\Events\Service\MailService;
+use DFK\Events\Service\RegistrationService;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -38,16 +40,18 @@ class Plugin {
 		// (kostet nur den Blick in eine ohnehin geladene Option).
 		add_action( 'init', array( Database::class, 'migrate' ), 5 );
 
-		$events  = new EventRepository();
-		$venues  = new VenueRepository();
-		$service = new EventService( $events, $venues );
-
-		( new EventAdminController( $service, $events, $venues ) )->register();
-		( new MasterDataController( $venues, $events, new GeoService() ) )->register();
+		$events        = new EventRepository();
+		$venues        = new VenueRepository();
 		$registrations = new RegistrationRepository();
 		$settings      = new SettingsRepository();
+		$service       = new EventService( $events, $venues, $registrations );
 		$mail          = new MailService( $settings, $registrations, $events, $venues );
-		$booking       = new BookingController( new BookingService( $service, $events, $registrations, $mail ) );
+
+		( new EventAdminController( $service, $events, $venues, $registrations ) )->register();
+		( new MasterDataController( $venues, $events, new GeoService() ) )->register();
+		( new RegistrationAdminController( new RegistrationService( $events, $registrations, $mail ), $events, $registrations ) )->register();
+
+		$booking = new BookingController( new BookingService( $service, $events, $registrations, $mail ) );
 		$booking->register();
 		( new FrontendController( $service, $events, $venues, $registrations, $settings, $booking ) )->register();
 	}

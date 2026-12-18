@@ -90,6 +90,7 @@ class EventRepository {
 			allowMultipleBookings: (bool) $row['allow_multiple_bookings'],
 			waitlistEnabled: (bool) $row['waitlist_enabled'],
 			showMediaNotice: (bool) $row['show_media_notice'],
+			extraFields: json_decode( (string) $row['extra_fields'], true ) ?: array(),
 		);
 	}
 
@@ -113,6 +114,7 @@ class EventRepository {
 			'allow_multiple_bookings' => (int) $event->allowMultipleBookings,
 			'waitlist_enabled'        => (int) $event->waitlistEnabled,
 			'show_media_notice'       => (int) $event->showMediaNotice,
+			'extra_fields'            => $event->extraFields ? wp_json_encode( $event->extraFields, JSON_UNESCAPED_UNICODE ) : null,
 			'updated_at'              => Database::now(),
 		);
 
@@ -122,6 +124,32 @@ class EventRepository {
 		$data['post_id']    = $event->postId;
 		$data['created_at'] = $data['updated_at'];
 		return false !== $wpdb->insert( $table, $data );
+	}
+
+	/**
+	 * Titel mit Datum für Auswahllisten im Backend, neueste zuerst, ohne Papierkorb.
+	 *
+	 * @param bool $withFieldsOnly nur Veranstaltungen mit Zusatzfeldern
+	 * @return array<int, string> Beitrags-ID => „Titel (18.01.2027)“
+	 */
+	public function titles( bool $withFieldsOnly = false, int $exceptPostId = 0 ): array {
+		global $wpdb;
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT e.post_id, e.starts_at, p.post_title FROM {$wpdb->prefix}dfk_events e
+				JOIN {$wpdb->posts} p ON p.ID = e.post_id
+				WHERE ( %d = 0 OR e.extra_fields IS NOT NULL ) AND e.post_id <> %d AND p.post_status <> 'trash'
+				ORDER BY e.starts_at DESC",
+				(int) $withFieldsOnly,
+				$exceptPostId
+			),
+			ARRAY_A
+		);
+		$list = array();
+		foreach ( $rows as $row ) {
+			$list[ (int) $row['post_id'] ] = $row['post_title'] . ' (' . substr( $row['starts_at'], 8, 2 ) . '.' . substr( $row['starts_at'], 5, 2 ) . '.' . substr( $row['starts_at'], 0, 4 ) . ')';
+		}
+		return $list;
 	}
 
 	/** Setzt nur updated_at, damit die MV auch Änderungen an Titel und Veröffentlichung bemerkt. */

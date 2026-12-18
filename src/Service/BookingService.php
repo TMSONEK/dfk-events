@@ -24,12 +24,13 @@ class BookingService {
 	/**
 	 * Legt eine Buchung an.
 	 *
-	 * @param array[] $people        Personen mit first_name, last_name, email, type; die anmeldende Person zuerst
+	 * @param array[] $people        Personen mit first_name, last_name, email, type, extra (Zusatzfelder je Person); die anmeldende Person zuerst
 	 * @param bool    $bookerAttends nimmt die anmeldende Person selbst teil?
 	 * @param int     $userId        WordPress-Benutzer, 0 ohne Login
+	 * @param array   $bookingValues Zusatzfelder, die einmal je Buchung gelten
 	 * @return array{ok: bool, waitlist: bool, errors: string[]}
 	 */
-	public function book( int $eventId, array $people, bool $bookerAttends, int $userId ): array {
+	public function book( int $eventId, array $people, bool $bookerAttends, int $userId, array $bookingValues = array() ): array {
 		$event = $this->events->find( $eventId );
 		if ( ! $event ) {
 			return $this->failed( 'Die Veranstaltung wurde nicht gefunden.' );
@@ -37,6 +38,18 @@ class BookingService {
 
 		$people = array_map( array( $this, 'normalize' ), $people );
 		$errors = $this->checkPeople( $event, $people, $bookerAttends );
+
+		// Zusatzfelder: je Person, die teilnimmt; Felder je Buchung stehen in der Zeile der anmeldenden Person.
+		foreach ( $people as $index => $person ) {
+			$fields = 0 === $index && ! $bookerAttends ? array() : $event->visibleFields( 'attendee' );
+			$check  = ExtraFields::check( $fields, $person['extra'], 0 === $index ? 'Anmeldende Person' : 'Person ' . ( $index + 1 ) );
+			$people[ $index ]['extra'] = $check['values'];
+			$errors = array_merge( $errors, $check['errors'] );
+		}
+		$check = ExtraFields::check( $event->visibleFields( 'booking' ), $bookingValues, 'Anmeldung' );
+		$people[0]['extra'] += $check['values'];
+		$errors = array_merge( $errors, $check['errors'] );
+
 		if ( $errors ) {
 			return array( 'ok' => false, 'waitlist' => false, 'errors' => $errors );
 		}
@@ -149,6 +162,7 @@ class BookingService {
 				attendeeType: $person['type'],
 				status: $status,
 				waitlist: ! $fits,
+				extraValues: $person['extra'],
 			);
 		}
 
@@ -166,6 +180,7 @@ class BookingService {
 			'last_name'  => trim( (string) ( $person['last_name'] ?? '' ) ),
 			'email'      => strtolower( trim( (string) ( $person['email'] ?? '' ) ) ),
 			'type'       => (string) ( $person['type'] ?? '' ),
+			'extra'      => (array) ( $person['extra'] ?? array() ),
 		);
 	}
 

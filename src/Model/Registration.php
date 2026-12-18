@@ -26,7 +26,19 @@ class Registration {
 		public readonly string $attendeeType,
 		public readonly string $status = self::STATUS_ACTIVE,
 		public readonly bool $waitlist = false,
+		public readonly array $extraValues = array(), // Schlüssel des Zusatzfelds => Wert
+		public readonly string $createdAt = '',
 	) {}
+
+	public function statusLabel(): string {
+		if ( self::STATUS_CANCELLED === $this->status ) {
+			return 'Storniert';
+		}
+		if ( self::STATUS_NOT_ATTENDING === $this->status ) {
+			return 'Nimmt nicht teil';
+		}
+		return $this->waitlist ? 'Warteliste' : 'Angemeldet';
+	}
 
 	public function typeLabel(): string {
 		return self::TYPE_MEMBER === $this->attendeeType ? 'Mitglied' : 'Nichtmitglied';

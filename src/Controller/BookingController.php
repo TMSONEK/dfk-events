@@ -45,12 +45,13 @@ class BookingController {
 
 		$people = array( $this->input['booker'] );
 		foreach ( $this->input['guests'] as $guest ) {
-			if ( implode( '', $guest ) !== '' ) { // leere Personenblöcke ignorieren
+			$filled = $guest['first_name'] . $guest['last_name'] . $guest['email'] . $guest['type'] . implode( '', $guest['extra'] );
+			if ( '' !== $filled ) { // leere Personenblöcke ignorieren
 				$people[] = $guest;
 			}
 		}
 
-		$result = $this->bookings->book( $eventId, $people, $this->input['attends'], get_current_user_id() );
+		$result = $this->bookings->book( $eventId, $people, $this->input['attends'], get_current_user_id(), $this->input['extra'] );
 		if ( ! $result['ok'] ) {
 			$this->errors = $result['errors'];
 			return;
@@ -90,6 +91,8 @@ class BookingController {
 			'input'        => $input,
 			'types'        => $types,
 			'maxPersons'   => $event->maxPerBooking,
+			'personFields' => $event->visibleFields( 'attendee' ),
+			'bookingFields' => $event->visibleFields( 'booking' ),
 			'token'        => $time . '|' . wp_hash( 'dfk_booking|' . $time ),
 			'privacyUrl'   => get_privacy_policy_url(),
 		);
@@ -126,6 +129,7 @@ class BookingController {
 			'booker'  => $this->readPerson( (array) ( $raw['booker'] ?? array() ) ),
 			'attends' => isset( $raw['attends'] ),
 			'guests'  => $guests,
+			'extra'   => $this->readExtra( $raw['extra'] ?? array() ),
 		);
 	}
 
@@ -135,12 +139,24 @@ class BookingController {
 			'last_name'  => sanitize_text_field( $raw['last_name'] ?? '' ),
 			'email'      => sanitize_text_field( $raw['email'] ?? '' ),
 			'type'       => sanitize_key( $raw['type'] ?? '' ),
+			'extra'      => $this->readExtra( $raw['extra'] ?? array() ),
 		);
+	}
+
+	/** Zusatzfelder: Schlüssel => Text; Prüfung gegen die Felddefinition im BookingService. */
+	private function readExtra( mixed $raw ): array {
+		$values = array();
+		foreach ( (array) $raw as $key => $value ) {
+			if ( is_string( $value ) ) {
+				$values[ sanitize_key( $key ) ] = sanitize_textarea_field( $value );
+			}
+		}
+		return $values;
 	}
 
 	/** Leeres Formular; angemeldete Benutzer bekommen ihren Namen und ihre E-Mail vorbelegt. */
 	private function prefill( int $maxPersons ): array {
-		$empty  = array( 'first_name' => '', 'last_name' => '', 'email' => '', 'type' => '' );
+		$empty  = array( 'first_name' => '', 'last_name' => '', 'email' => '', 'type' => '', 'extra' => array() );
 		$booker = $empty;
 		if ( is_user_logged_in() ) {
 			$user   = wp_get_current_user();
@@ -149,6 +165,7 @@ class BookingController {
 				'last_name'  => $user->last_name,
 				'email'      => $user->user_email,
 				'type'       => '',
+				'extra'      => array(),
 			);
 		}
 		return array(
@@ -156,6 +173,7 @@ class BookingController {
 			'attends' => true,
 			// so viele Blöcke wie Personen erlaubt, falls die anmeldende Person selbst nicht teilnimmt
 			'guests'  => array_fill( 0, $maxPersons, $empty ),
+			'extra'   => array(),
 		);
 	}
 }

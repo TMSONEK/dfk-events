@@ -77,6 +77,7 @@ class RegistrationRepository {
 					'attendee_type' => $person->attendeeType,
 					'status'        => $person->status,
 					'waitlist'      => (int) $person->waitlist,
+					'extra_values'  => $person->extraValues ? wp_json_encode( $person->extraValues, JSON_UNESCAPED_UNICODE ) : null,
 					'created_at'    => $now,
 					'updated_at'    => $now,
 				)
@@ -99,21 +100,90 @@ class RegistrationRepository {
 			$wpdb->prepare( "SELECT * FROM {$wpdb->prefix}dfk_registrations WHERE booking_id = %d ORDER BY is_booker DESC, id", $bookingId ),
 			ARRAY_A
 		);
-		return array_map(
-			fn( array $row ) => new Registration(
-				id: (int) $row['id'],
-				eventId: (int) $row['event_id'],
-				bookingId: (int) $row['booking_id'],
-				isBooker: (bool) $row['is_booker'],
-				userId: null === $row['user_id'] ? null : (int) $row['user_id'],
-				firstName: $row['first_name'],
-				lastName: $row['last_name'],
-				email: $row['email'],
-				attendeeType: $row['attendee_type'],
-				status: $row['status'],
-				waitlist: (bool) $row['waitlist'],
-			),
-			$rows
+		return array_map( array( $this, 'toRegistration' ), $rows );
+	}
+
+	/** @return Registration[] alle Personen einer Veranstaltung, nach Buchung geordnet, je Buchung die anmeldende Person zuerst */
+	public function forEvent( int $eventId ): array {
+		global $wpdb;
+		$rows = $wpdb->get_results(
+			$wpdb->prepare( "SELECT * FROM {$wpdb->prefix}dfk_registrations WHERE event_id = %d ORDER BY booking_id, is_booker DESC, id", $eventId ),
+			ARRAY_A
+		);
+		return array_map( array( $this, 'toRegistration' ), $rows );
+	}
+
+	public function find( int $id ): ?Registration {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}dfk_registrations WHERE id = %d", $id ), ARRAY_A );
+		return $row ? $this->toRegistration( $row ) : null;
+	}
+
+	/** Gibt es zu der Veranstaltung überhaupt Anmeldungen (auch stornierte)? */
+	public function existFor( int $eventId ): bool {
+		global $wpdb;
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->prefix}dfk_registrations WHERE event_id = %d LIMIT 1", $eventId ) );
+	}
+
+	/** Personen auf der Warteliste (nicht storniert). */
+	public function waitlistCount( int $eventId ): int {
+		global $wpdb;
+		return (int) $wpdb->get_var(
+			$wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}dfk_registrations WHERE event_id = %d AND status = 'active' AND waitlist = 1", $eventId )
+		);
+	}
+
+	/** Storniert eine Person. Liefert false, wenn sie schon storniert war. */
+	public function cancel( int $id ): bool {
+		global $wpdb;
+		return (bool) $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->prefix}dfk_registrations SET status = 'cancelled', updated_at = %s WHERE id = %d AND status <> 'cancelled'",
+				Database::now(),
+				$id
+			)
+		);
+	}
+
+	/** Storniert alle Personen einer Buchung. Liefert die Zahl der geänderten Zeilen. */
+	public function cancelBooking( int $bookingId ): int {
+		global $wpdb;
+		return (int) $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->prefix}dfk_registrations SET status = 'cancelled', updated_at = %s WHERE booking_id = %d AND status <> 'cancelled'",
+				Database::now(),
+				$bookingId
+			)
+		);
+	}
+
+	/** Holt eine Buchung von der Warteliste. Muss innerhalb von Database::transaction() laufen. */
+	public function promote( int $bookingId ): int {
+		global $wpdb;
+		return (int) $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->prefix}dfk_registrations SET waitlist = 0, updated_at = %s WHERE booking_id = %d AND waitlist = 1",
+				Database::now(),
+				$bookingId
+			)
+		);
+	}
+
+	private function toRegistration( array $row ): Registration {
+		return new Registration(
+			id: (int) $row['id'],
+			eventId: (int) $row['event_id'],
+			bookingId: (int) $row['booking_id'],
+			isBooker: (bool) $row['is_booker'],
+			userId: null === $row['user_id'] ? null : (int) $row['user_id'],
+			firstName: $row['first_name'],
+			lastName: $row['last_name'],
+			email: $row['email'],
+			attendeeType: $row['attendee_type'],
+			status: $row['status'],
+			waitlist: (bool) $row['waitlist'],
+			extraValues: json_decode( (string) $row['extra_values'], true ) ?: array(),
+			createdAt: $row['created_at'],
 		);
 	}
 }
