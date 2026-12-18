@@ -2,7 +2,7 @@ name: Deploy auf die Testseite (Mittwald)
 
 # Secrets: MITTWALD_SFTP_HOST, MITTWALD_SFTP_USER, MITTWALD_SFTP_PASSWORD, MITTWALD_SFTP_HOST_KEY
 # (oeffentlicher Schluessel des Servers, verhindert Uploads an eine fremde Gegenstelle)
-# Startverzeichnis des SFTP-Benutzers ist wp-content der Testseite; das Plugin liegt darunter in REMOTE_DIR.
+# Der SFTP-Zugang landet nach der Anmeldung in /html; von dort aus liegt WordPress unter WP_PLUGINS.
 
 on:
   push:
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REMOTE_DIR: plugins/dfk-events
+  WP_PLUGINS: wordpress/wp-content/plugins
   SFTP_HOST_KEY: ${{ secrets.MITTWALD_SFTP_HOST_KEY }}
   MITTWALD_SFTP_HOST: ${{ secrets.MITTWALD_SFTP_HOST }}
   MITTWALD_SFTP_USER: ${{ secrets.MITTWALD_SFTP_USER }}
@@ -51,8 +51,11 @@ jobs:
         run: |
           lftp <<EOF
           open -u "$MITTWALD_SFTP_USER" --env-password "sftp://$MITTWALD_SFTP_HOST"
-          mkdir -p -f "$REMOTE_DIR"
-          cd "$REMOTE_DIR"
+          pwd
+          # Abbruch, wenn das Plugin-Verzeichnis von WordPress nicht da ist, statt an falscher Stelle hochzuladen.
+          cls "$WP_PLUGINS/index.php"
+          mkdir -f "$WP_PLUGINS/dfk-events"
+          cd "$WP_PLUGINS/dfk-events"
           mirror -R --delete --no-perms --verbose src src
           mirror -R --delete --no-perms --verbose templates templates
           mirror -R --delete --no-perms --verbose assets assets
