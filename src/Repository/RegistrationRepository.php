@@ -125,6 +125,30 @@ class RegistrationRepository {
 		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->prefix}dfk_registrations WHERE event_id = %d LIMIT 1", $eventId ) );
 	}
 
+	/**
+	 * Personen auf der Warteliste (nicht storniert) je Veranstaltung.
+	 *
+	 * @param int[] $eventIds
+	 * @return array<int, int> Veranstaltung => Personen (fehlt = 0)
+	 */
+	public function waitlistCounts( array $eventIds ): array {
+		global $wpdb;
+		if ( ! $eventIds ) {
+			return array();
+		}
+		$placeholders = implode( ',', array_fill( 0, count( $eventIds ), '%d' ) );
+		$rows         = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT event_id, COUNT(*) AS waiting FROM {$wpdb->prefix}dfk_registrations
+				WHERE event_id IN ($placeholders) AND status = 'active' AND waitlist = 1
+				GROUP BY event_id",
+				$eventIds
+			),
+			ARRAY_A
+		);
+		return array_column( array_map( fn( $row ) => array( (int) $row['event_id'], (int) $row['waiting'] ), $rows ), 1, 0 );
+	}
+
 	/** Personen auf der Warteliste (nicht storniert). */
 	public function waitlistCount( int $eventId ): int {
 		global $wpdb;

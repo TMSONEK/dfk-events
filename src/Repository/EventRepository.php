@@ -56,6 +56,32 @@ class EventRepository {
 	}
 
 	/**
+	 * Veranstaltungen für die Übersicht im Backend, ohne Papierkorb: kommende (Ende ab jetzt) aufsteigend,
+	 * vergangene absteigend nach Beginn.
+	 *
+	 * @return array<int, array{event: Event, postStatus: string}>
+	 */
+	public function forOverview( bool $past ): array {
+		global $wpdb;
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT e.*, p.post_status FROM {$wpdb->prefix}dfk_events e
+				JOIN {$wpdb->posts} p ON p.ID = e.post_id AND p.post_status NOT IN ('trash', 'auto-draft')
+				WHERE " . ( $past ? 'e.ends_at < %s ORDER BY e.starts_at DESC' : 'e.ends_at >= %s ORDER BY e.starts_at' ),
+				Database::now()
+			),
+			ARRAY_A
+		);
+		return array_map(
+			fn( array $row ) => array(
+				'event'      => $this->toEvent( $row ),
+				'postStatus' => $row['post_status'],
+			),
+			$rows
+		);
+	}
+
+	/**
 	 * Vorherige und nächste veröffentlichte Veranstaltung nach Beginn.
 	 *
 	 * @return array{0:int, 1:int} Beitrags-IDs, 0 = keine
