@@ -10,8 +10,15 @@ defined( 'ABSPATH' ) || exit;
 class Database {
 
 	// 1: Tabellen, 2: Startwerte für Texte und Einstellungen
-	private const VERSION = 2;
+	private const VERSION = 3;
 	private const OPTION  = 'dfk_events_db_version';
+
+	/** Foto- und Filmhinweis (Text vom DFK, 18.12.2026); erste Zeile = Überschrift, Absätze durch Leerzeilen. */
+	private const MEDIA_NOTICE = "Einwilligung zu Foto- und Filmaufnahmen sowie deren Veröffentlichung\n\n"
+		. "Wir weisen darauf hin, dass während unserer Veranstaltung Fotos und Filmaufnahmen durch von uns beauftragte und autorisierte Personen oder Dienstleister zur Dokumentation unserer Veranstaltungen (Rechtsgrundlage Art. 6 Abs. 1 lit. f DSGVO) gemacht werden. Die Aufnahmen dienen unserer Öffentlichkeitsarbeit sowie der Nutzung, Veröffentlichung und Verbreitung in Druck-, Digital und Online-Medien, wie z.B. Newslettern, Webseiten, Broschüren, Flyern und sozialen Netzwerken. Es wird in diesem Zusammenhang insbesondere darauf hingewiesen, dass Fotos und Videos im Internet von beliebigen Personen abgerufen werden können. Es kann nicht ausgeschlossen werden, dass solche Personen die Fotos/Videos weiterverwenden oder an andere Personen weitergeben.\n\n"
+		. "Mit der Anmeldung zur und Teilnahme an der Veranstaltung willigen Sie ein, dass es dem Veranstalter gestattet ist, auf der Veranstaltung gemachte Fotos, Audio- und/oder Filmbeiträge ohne Einschränkung, auch zu Werbezwecken, genehmigungs- und vergütungsfrei medienübergreifend zu veröffentlichen.\n\n"
+		. "Sie haben das Recht, diese Einwilligung jederzeit zu widerrufen. Durch den Widerruf der Einwilligung wird die Rechtmäßigkeit der aufgrund der Einwilligung bis zum Widerruf erfolgten Verarbeitung nicht berührt. Das bedeutet, dass die Einwilligung mit Wirkung für die Zukunft widerrufen werden kann. Ihr Foto/Video wird dann unverzüglich aus dem Internetangebot des DFK entfernt.\n\n"
+		. "Ihren Widerruf richten Sie in diesem Fall unter Nennung der Veranstaltung bitte an einladungsmanagement@dfk.eu.";
 
 	public static function migrate(): void {
 		if ( (int) get_option( self::OPTION ) >= self::VERSION ) {
@@ -58,7 +65,7 @@ class Database {
 			'mail_from_name'                 => 'DFK – Verband für Fach- und Führungskräfte e.V.',
 			'mail_from_address'              => '', // leer = Absender von WordPress
 			'contact_email'                  => '',
-			'media_notice'                   => '',
+			'media_notice'                   => self::MEDIA_NOTICE,
 			'purge_days'                     => '30',
 			'mail_booking_confirmed_subject' => 'Ihre Anmeldung: {veranstaltung} am {datum}',
 			'mail_booking_confirmed_body'    => "Guten Tag {vorname} {nachname},\n\nvielen Dank für Ihre Anmeldung. Wir freuen uns, Sie bei folgender Veranstaltung begrüßen zu dürfen:\n\n{veranstaltung}\n{datum}, {uhrzeit}\n{ort}\nVeranstalter: {veranstalter}\n\nAngemeldete Personen:\n{teilnehmerliste}\n\nAlle Informationen zur Veranstaltung: {link}\n\nFalls Sie oder eine der angemeldeten Personen nicht teilnehmen können, geben Sie uns bitte kurz Bescheid: {kontakt}" . $signature,
@@ -80,6 +87,15 @@ class Database {
 				)
 			);
 		}
+
+		// Version 3: Der Foto-Hinweis war in Version 2 leer angelegt worden.
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->prefix}dfk_settings SET value = %s, updated_at = %s WHERE setting_key = 'media_notice' AND value = ''",
+				self::MEDIA_NOTICE,
+				self::now()
+			)
+		);
 	}
 
 	/** Aktuelle deutsche Ortszeit, unabhängig von der Zeitzone in den WordPress-Einstellungen. */

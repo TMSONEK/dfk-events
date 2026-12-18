@@ -68,7 +68,14 @@ the_post(); // für the_content()
 			<?php endif; ?>
 
 			<?php if ( $view['mediaNotice'] ) : ?>
-				<div class="dfk-media-notice"><?php echo wp_kses_post( wpautop( $view['mediaNotice'] ) ); ?></div>
+				<?php
+				// reiner Text aus dfk_settings: erste Zeile ist die Überschrift, Mailadressen werden zu Links
+				list( $dfk_heading, $dfk_text ) = array_pad( explode( "\n", trim( str_replace( "\r\n", "\n", $view['mediaNotice'] ) ), 2 ), 2, '' );
+				?>
+				<div class="dfk-media-notice">
+					<p><strong><?php echo esc_html( $dfk_heading ); ?></strong></p>
+					<?php echo make_clickable( wpautop( esc_html( trim( $dfk_text ) ) ) ); ?>
+				</div>
 			<?php endif; ?>
 
 			<?php if ( $view['address'] ) : ?>

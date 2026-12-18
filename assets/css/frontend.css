@@ -434,6 +434,10 @@
 	}
 }
 
+.dfk-media-notice p {
+	margin: 0 0 8px;
+}
+
 .dfk-media-notice {
 	margin: 24px 0;
 	font-size: 0.9rem;
