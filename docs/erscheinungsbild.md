@@ -36,6 +36,8 @@ Mobil: Bild über dem Text, volle Breite.
 
 Farben und Schriften kommen aus dem Astra-Child-Theme; das Plugin bringt nur eine kleine eigene CSS-Datei für Karten, Badge und Formular mit.
 
+**Corporate Design** (`docs/design-referenz/DFK-CD-Manual_2024-10-11.pdf`, Logo `DFK_ohne_Subline_450x90.png`): Hausfarben Rot RGB 156/36/45 = `#9c242d` (HKS 16, Pantone 201C) und Schwarz `#000`. Das Plugin-CSS verwendet genau diese beiden Farben (Stand 19.12.2026, vorher aus Screenshots geschätzt). Hausschrift Conduit ITC (Drucksachen), im Alltag Arial; die Webschrift legt das Theme fest. Das Logo gehört in den Theme-Header, nicht ins Plugin.
+
 ## 3. Gestaltungsfragen (entschieden 18.11.2026)
 
 | # | Thema | Entscheidung |

@@ -1,8 +1,8 @@
-/* DFK Events – Übersicht und Detailseite. Schriften kommen vom Theme. */
+/* DFK Events – Übersicht und Detailseite. Farben nach DFK-CD (docs/design-referenz), Schriften kommen vom Theme. */
 
 .dfk-events {
-	--dfk-red: #a51e36;
-	--dfk-navy: #110f2f;
+	--dfk-red: #9c242d; /* CD: RGB 156/36/45 (HKS 16) */
+	--dfk-black: #000;
 	--dfk-grey: #e6e6e6;
 	--dfk-line: #cfcfcf;
 	--dfk-text: #1a1a1a;
@@ -44,7 +44,7 @@
 }
 
 .dfk-tag-status {
-	background: var(--dfk-navy);
+	background: var(--dfk-black);
 }
 
 .dfk-button,
@@ -60,7 +60,7 @@
 
 .dfk-button {
 	border: 0;
-	background: var(--dfk-navy);
+	background: var(--dfk-black);
 	color: #fff;
 }
 
@@ -253,7 +253,7 @@
 	height: 44px;
 	border: 0;
 	border-radius: 50%;
-	background: var(--dfk-navy);
+	background: var(--dfk-black);
 	color: #fff;
 	font-size: 1.6rem;
 	line-height: 1;
@@ -408,7 +408,7 @@
 	color: var(--dfk-red);
 	font-size: 1.6rem;
 	font-weight: 400;
-	background: linear-gradient(var(--dfk-navy), var(--dfk-navy)) left bottom / 40px 2px no-repeat;
+	background: linear-gradient(var(--dfk-black), var(--dfk-black)) left bottom / 40px 2px no-repeat;
 }
 
 .dfk-registration {
