@@ -4,3 +4,8 @@ node_modules/
 vendor/
 .env
 *.log
+
+# Arbeitsmaterial DFK (nicht öffentlich): CD-Handbuch, Logo, Child-Theme von dfk.eu
+docs/design-referenz/DFK-CD-Manual_*.pdf
+docs/design-referenz/DFK_ohne_Subline_*.png
+docs/design-referenz/astra-dfk/
