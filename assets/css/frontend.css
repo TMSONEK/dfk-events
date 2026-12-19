@@ -187,6 +187,123 @@
 	padding: 24px 0;
 }
 
+/* ---- Slider (Shortcode ansicht="slider") ---- */
+
+.dfk-slider {
+	position: relative;
+	container-type: inline-size; /* Spalten nach verfügbarer Breite, z. B. in einer Elementor-Spalte */
+}
+
+.dfk-slider-track {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 85%; /* nächste Karte schaut an, damit man sieht: hier lässt sich wischen */
+	gap: 16px;
+	padding: 4px 0 12px;
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: thin;
+}
+
+.dfk-slide {
+	display: flex;
+	flex-direction: column;
+	scroll-snap-align: start;
+	border: 2px solid var(--dfk-red);
+	border-radius: 10px;
+	background: #fff;
+	overflow: hidden;
+}
+
+.dfk-slide .dfk-card-image {
+	flex: 0 0 auto;
+	height: 180px;
+	border-radius: 0;
+}
+
+.dfk-slide-body {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	padding: 16px;
+}
+
+.dfk-slide-title {
+	margin: 0 0 8px;
+	font-size: 1.2rem;
+	font-weight: 400;
+	line-height: 1.3;
+}
+
+.dfk-slide-title a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.dfk-slide .dfk-time {
+	margin: auto 0 0;
+	font-size: 0.9rem;
+}
+
+.dfk-slider-prev,
+.dfk-slider-next {
+	position: absolute;
+	top: 70px;
+	width: 44px;
+	height: 44px;
+	border: 0;
+	border-radius: 50%;
+	background: var(--dfk-navy);
+	color: #fff;
+	font-size: 1.6rem;
+	line-height: 1;
+	cursor: pointer;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.dfk-slider-prev {
+	left: -8px;
+}
+
+.dfk-slider-next {
+	right: -8px;
+}
+
+.dfk-slider .dfk-slider-off {
+	visibility: hidden;
+}
+
+.dfk-slider-more {
+	margin: 16px 0 0;
+	text-align: center;
+}
+
+@container (min-width: 520px) {
+	.dfk-slider-track {
+		grid-auto-columns: calc((100% - 16px) / 2);
+	}
+}
+
+@container (min-width: 840px) {
+	.dfk-slider-track {
+		grid-auto-columns: calc((100% - 32px) / 3);
+	}
+}
+
+@container (min-width: 1120px) {
+	.dfk-slider-track {
+		grid-auto-columns: calc((100% - 48px) / 4);
+	}
+}
+
+/* Auf Touch-Geräten wird gewischt, die Pfeile stören dort nur. */
+@media (hover: none) {
+	.dfk-slider-prev,
+	.dfk-slider-next {
+		display: none;
+	}
+}
+
 @media (min-width: 768px) {
 	.dfk-card {
 		flex-direction: row;

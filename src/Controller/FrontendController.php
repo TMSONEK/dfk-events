@@ -42,6 +42,7 @@ class FrontendController {
 		add_action( 'template_redirect', array( $this, 'sendCalendarFile' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueueStyle' ) );
 		add_action( 'dfk_events_content', array( $this, 'renderContent' ) );
+		add_shortcode( 'dfk_veranstaltungen', array( $this, 'shortcode' ) );
 	}
 
 	/** Übersicht und Detailseite mit eigener Vorlage; Kopf und Fuß kommen vom Theme. */
@@ -69,13 +70,25 @@ class FrontendController {
 
 	public function enqueueStyle(): void {
 		if ( is_post_type_archive( Plugin::POST_TYPE ) || is_singular( Plugin::POST_TYPE ) ) {
-			$root = dirname( __DIR__, 2 );
-			wp_enqueue_style( 'dfk-events', plugins_url( 'assets/css/frontend.css', $root . '/dfk-events.php' ), array(), (string) filemtime( $root . '/assets/css/frontend.css' ) );
+			$this->enqueueAssets( false );
 		}
 		if ( is_singular( Plugin::POST_TYPE ) ) {
-			$root = dirname( __DIR__, 2 );
-			wp_enqueue_script( 'dfk-events-booking', plugins_url( 'assets/js/booking.js', $root . '/dfk-events.php' ), array(), (string) filemtime( $root . '/assets/js/booking.js' ), true );
+			$this->enqueueScript( 'booking' );
 		}
+	}
+
+	/** Stylesheet, beim Slider auch dessen Skript; im Shortcode erst beim Ausgeben (Elementor speichert Inhalte nicht im Beitragstext). */
+	private function enqueueAssets( bool $slider ): void {
+		$root = dirname( __DIR__, 2 );
+		wp_enqueue_style( 'dfk-events', plugins_url( 'assets/css/frontend.css', $root . '/dfk-events.php' ), array(), (string) filemtime( $root . '/assets/css/frontend.css' ) );
+		if ( $slider ) {
+			$this->enqueueScript( 'slider' );
+		}
+	}
+
+	private function enqueueScript( string $name ): void {
+		$root = dirname( __DIR__, 2 );
+		wp_enqueue_script( 'dfk-events-' . $name, plugins_url( 'assets/js/' . $name . '.js', $root . '/dfk-events.php' ), array(), (string) filemtime( $root . '/assets/js/' . $name . '.js' ), true );
 	}
 
 	/** Kalenderdatei (.ics) unter <Adresse der Veranstaltung>?ical=1 */
@@ -145,15 +158,89 @@ class FrontendController {
 		exit;
 	}
 
-	// ---- Übersicht ----
+	// ---- Übersicht und Shortcode ----
 
+	/** Seite /dfk-event/: alle kommenden Veranstaltungen mit Filter. */
 	private function overviewView(): array {
-		$month  = sanitize_text_field( wp_unslash( $_GET['monat'] ?? '' ) );
-		$unitId = (int) ( $_GET['veranstalter'] ?? 0 );
+		list( $month, $unitId ) = $this->readFilter();
+		return $this->listView( $month, $unitId, false, (string) get_post_type_archive_link( Plugin::POST_TYPE ) );
+	}
+
+	/**
+	 * Shortcode für Elementor und den WordPress-Editor:
+	 * [dfk_veranstaltungen ansicht="liste|slider" anzahl="8" veranstalter="<MV-Nummer oder Name>" filter="ja|nein" link="<Adresse der Listenseite>"]
+	 */
+	public function shortcode( mixed $atts ): string {
+		$atts = shortcode_atts(
+			array(
+				'ansicht'      => 'liste',
+				'anzahl'       => 0,
+				'veranstalter' => '',
+				'filter'       => 'ja',
+				'link'         => '',
+			),
+			(array) $atts,
+			'dfk_veranstaltungen'
+		);
+
+		$fixedUnit = $this->unitFromAttribute( (string) $atts['veranstalter'] );
+		if ( '' !== $atts['veranstalter'] && 0 === $fixedUnit ) {
+			return current_user_can( 'edit_posts' ) ? '<p><strong>DFK Events:</strong> Veranstalter „' . esc_html( $atts['veranstalter'] ) . '“ nicht gefunden.</p>' : '';
+		}
+		$limit = max( 0, (int) $atts['anzahl'] );
+		$this->enqueueAssets( 'slider' === $atts['ansicht'] );
+
+		if ( 'slider' === $atts['ansicht'] ) {
+			$view            = $this->listView( '', $fixedUnit, true, '' );
+			$view['cards']   = array_slice( $view['cards'], 0, $limit ?: 8 );
+			$view['moreUrl'] = $atts['link'] ? esc_url_raw( $atts['link'] ) : (string) get_post_type_archive_link( Plugin::POST_TYPE );
+			$template        = 'event-slider.php';
+		} else {
+			list( $month, $unitId ) = $this->readFilter();
+			$view                   = $this->listView( $month, $fixedUnit ?: $unitId, $fixedUnit > 0, (string) get_permalink() );
+			$view['showFilter']     = 'nein' !== $atts['filter'];
+			if ( $limit ) {
+				$view['cards'] = array_slice( $view['cards'], 0, $limit );
+			}
+			$template = 'event-list.php';
+		}
+
+		ob_start();
+		echo '<div class="dfk-events dfk-shortcode">';
+		require dirname( __DIR__, 2 ) . '/templates/parts/' . $template;
+		echo '</div>';
+		return (string) ob_get_clean();
+	}
+
+	/** Filter aus der Adresse: ?monat=2027-01&veranstalter=<Term-ID> */
+	private function readFilter(): array {
+		$month = sanitize_text_field( wp_unslash( $_GET['monat'] ?? '' ) );
 		if ( ! preg_match( '/^\d{4}-\d{2}$/', $month ) ) {
 			$month = '';
 		}
+		return array( $month, (int) ( $_GET['veranstalter'] ?? 0 ) );
+	}
 
+	/** Veranstalter aus dem Shortcode: MV-Nummer (InterneID) oder Name; 0 = keiner bzw. nicht gefunden. */
+	private function unitFromAttribute( string $value ): int {
+		$value = trim( $value );
+		if ( '' === $value ) {
+			return 0;
+		}
+		foreach ( $this->events->units() as $unit ) {
+			if ( ( ctype_digit( $value ) && $unit['mvId'] === (int) $value ) || 0 === strcasecmp( $unit['name'], $value ) ) {
+				return $unit['id'];
+			}
+		}
+		return 0;
+	}
+
+	/**
+	 * Karten der kommenden Veranstaltungen und Werte für den Filter.
+	 *
+	 * @param bool $unitFixed Veranstalter ist vorgegeben (Shortcode), dann keine Auswahl im Filter
+	 */
+	private function listView( string $month, int $unitId, bool $unitFixed, string $actionUrl ): array {
 		$overview = $this->service->overview( $month, $unitId );
 		$units    = $this->events->units();
 		$booked   = $this->registrations->bookedSeats( array_map( fn( $item ) => $item['event']->postId, $overview['events'] ) );
@@ -185,20 +272,23 @@ class FrontendController {
 			$monthOptions[ $value ] = DateText::MONTHS[ (int) substr( $value, 5, 2 ) ] . ' ' . substr( $value, 0, 4 );
 		}
 		$unitOptions = array();
-		foreach ( $units as $unit ) {
-			if ( in_array( $unit['id'], $overview['unitIds'], true ) ) {
-				$unitOptions[ $unit['id'] ] = $unit['name'];
+		if ( ! $unitFixed ) {
+			foreach ( $units as $unit ) {
+				if ( in_array( $unit['id'], $overview['unitIds'], true ) ) {
+					$unitOptions[ $unit['id'] ] = $unit['name'];
+				}
 			}
 		}
 
 		return array(
 			'cards'        => $cards,
-			'actionUrl'    => get_post_type_archive_link( Plugin::POST_TYPE ),
+			'actionUrl'    => $actionUrl,
 			'month'        => $month,
 			'unitId'       => $unitId,
 			'monthOptions' => $monthOptions,
 			'unitOptions'  => $unitOptions,
-			'isFiltered'   => '' !== $month || 0 !== $unitId,
+			'showFilter'   => true,
+			'isFiltered'   => '' !== $month || ( ! $unitFixed && 0 !== $unitId ),
 		);
 	}
 
