@@ -21,6 +21,8 @@ Stand: 20.12.2026 · Status: Anforderungen gesammelt, noch nicht konzipiert und 
 - Ein gebuchter Termin verschwindet aus der Auswahl. Es gibt keine Warteliste und keine Begleitpersonen.
 - Die Prüfung auf doppelte Buchung läuft in derselben gesperrten Transaktion wie heute, sodass kein Termin doppelt vergeben wird.
 
+- Terminauswahl als **Kalender** (Wunsch Captain): eigener kleiner Monatskalender, serverseitig gerendert, mit Vanilla-JS, ohne Bibliothek. Tage mit freien Terminen sind hervorgehoben, ein Klick zeigt die Zeitfenster. Ohne JavaScript und auf schmalen Bildschirmen erscheint eine Liste nach Tagen. Verworfen: flatpickr (neue Abhängigkeit, Uhrzeiten trotzdem selbst bauen), FullCalendar (überdimensioniert).
+
 Für die Umsetzung ist eine Schemaänderung nötig. Sie muss vorher freigegeben werden.
 
 ## Noch offen (klärt der Captain)
