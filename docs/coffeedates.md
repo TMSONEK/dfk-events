@@ -10,6 +10,7 @@ Stand: 20.12.2026 · Status: Anforderungen gesammelt, noch nicht konzipiert und 
 - Die interessierte Person **wählt einen Termin** über einen kleinen Kalender bzw. eine Terminauswahl.
 - Coffeedates finden **online** statt.
 - Gedacht vor allem für **Nichtmitglieder**, Mitglieder dürfen auch buchen.
+- Je Person und Coffeedate **nur ein Termin** (Prüfung über die E-Mail-Adresse wie bei Veranstaltungen).
 - **Keine automatischen Mails an die buchende Person.** Der gebuchte Anwalt schreibt persönlich (heute von Hand).
 
 ## Erster Gedanke zur Umsetzung (nicht entschieden)
@@ -22,10 +23,9 @@ Stand: 20.12.2026 · Status: Anforderungen gesammelt, noch nicht konzipiert und 
 
 Für die Umsetzung ist eine Schemaänderung nötig. Sie muss vorher freigegeben werden.
 
-## Noch offen
+## Noch offen (klärt der Captain)
 
 1. Erfährt der Anwalt automatisch von der Buchung, etwa per Mail mit Name, E-Mail und Termin? Oder schaut der Mitgliederservice in die Anmeldeliste und gibt es weiter?
 2. Sehen Besucher den Namen des Anwalts beim Termin, oder nur Datum und Uhrzeit?
-3. Darf eine Person mehrere Termine desselben Coffeedates buchen?
-4. Welche Angaben braucht das Formular außer Name, E-Mail und Mitglied/Nichtmitglied, zum Beispiel ein Thema oder eine Frage? Das ginge über die vorhandenen Zusatzfelder.
-5. Woher kommt der Online-Link (Teams/Zoom)? Schickt ihn der Anwalt persönlich, oder steht er am Termin?
+3. Welche Angaben braucht das Formular außer Name, E-Mail und Mitglied/Nichtmitglied, zum Beispiel ein Thema oder eine Frage? Das ginge über die vorhandenen Zusatzfelder.
+4. Woher kommt der Online-Link? Es wird Zoom oder Teams sein. Schickt ihn der Anwalt persönlich, oder steht er am Termin?
