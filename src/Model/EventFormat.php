@@ -10,7 +10,7 @@ enum EventFormat: string {
 
 	public function label(): string {
 		return match ( $this ) {
-			self::Onsite => 'Vor Ort',
+			self::Onsite => 'Präsenz',
 			self::Online => 'Online',
 			self::Hybrid => 'Hybrid',
 		};

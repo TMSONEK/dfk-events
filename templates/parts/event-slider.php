@@ -27,8 +27,8 @@ defined( 'ABSPATH' ) || exit;
 							<?php if ( $card['unit'] ) : ?>
 								<span class="dfk-tag"><?php echo esc_html( $card['unit'] ); ?></span>
 							<?php endif; ?>
-							<?php if ( $card['online'] ) : ?>
-								<span class="dfk-tag dfk-tag-light">Online</span>
+							<?php if ( $card['format'] ) : ?>
+								<span class="dfk-tag dfk-tag-light"><?php echo esc_html( $card['format'] ); ?></span>
 							<?php endif; ?>
 							<?php if ( $card['status'] ) : ?>
 								<span class="dfk-tag dfk-tag-status"><?php echo esc_html( $card['status'] ); ?></span>

@@ -260,7 +260,7 @@ class FrontendController {
 				'month'       => DateText::MONTHS_SHORT[ (int) $start->format( 'n' ) ],
 				'unit'        => $units[ $item['unitId'] ]['name'] ?? '',
 				'when'        => $this->cardTime( $event ),
-				'online'      => EventFormat::Onsite !== $event->format,
+				'format'      => EventFormat::Onsite !== $event->format ? $event->format->label() : '',
 				'status'      => $this->statusLabel( $event ),
 				'excerpt'     => wp_trim_words( get_the_excerpt( $event->postId ), 30, ' …' ),
 				'buttonLabel' => $state->buttonLabel(),

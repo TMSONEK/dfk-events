@@ -43,7 +43,7 @@ defined( 'ABSPATH' ) || exit;
 		</td>
 	</tr>
 	<tr>
-		<th scope="row"><label for="dfk-format">Format</label></th>
+		<th scope="row"><label for="dfk-format">Veranstaltungsart</label></th>
 		<td>
 			<select id="dfk-format" name="dfk_event[format]">
 				<?php foreach ( EventFormat::cases() as $format ) : ?>

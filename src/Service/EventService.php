@@ -32,7 +32,7 @@ class EventService {
 		$format = EventFormat::tryFrom( $input['format'] );
 
 		if ( ! $format ) {
-			$errors[] = 'Bitte ein Format wählen.';
+			$errors[] = 'Bitte eine Veranstaltungsart wählen.';
 		}
 		if ( ! EventStatus::tryFrom( $input['status'] ) ) {
 			$errors[] = 'Bitte einen Status wählen.';
