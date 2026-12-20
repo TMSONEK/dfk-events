@@ -45,7 +45,14 @@ class BookingController {
 			return;
 		}
 
-		$people = array( $this->input['booker'] );
+		// Tippfehler in der E-Mail-Adresse abfangen: An sie gehen alle Mails zur Buchung.
+		$booker = $this->input['booker'];
+		if ( strtolower( trim( $booker['email'] ) ) !== strtolower( trim( $this->input['email_confirm'] ) ) ) {
+			$this->errors = array( 'Die beiden E-Mail-Adressen stimmen nicht überein. Bitte prüfen Sie Ihre E-Mail-Adresse.' );
+			return;
+		}
+
+		$people = array( $booker );
 		foreach ( $this->input['guests'] as $guest ) {
 			$filled = $guest['first_name'] . $guest['last_name'] . $guest['email'] . $guest['type'] . implode( '', $guest['extra'] );
 			if ( '' !== $filled ) { // leere Personenblöcke ignorieren
@@ -130,6 +137,7 @@ class BookingController {
 		}
 		return array(
 			'booker'  => $this->readPerson( (array) ( $raw['booker'] ?? array() ) ),
+			'email_confirm' => sanitize_text_field( $raw['email_confirm'] ?? '' ),
 			'attends' => isset( $raw['attends'] ),
 			'guests'  => $guests,
 			'extra'   => $this->readExtra( $raw['extra'] ?? array() ),
@@ -174,6 +182,8 @@ class BookingController {
 		}
 		return array(
 			'booker'  => $booker,
+			// aus dem Profil übernommen, daher gleich bestätigt
+			'email_confirm' => $booker['email'],
 			'attends' => true,
 			// so viele Blöcke wie Personen erlaubt, falls die anmeldende Person selbst nicht teilnimmt
 			'guests'  => array_fill( 0, $maxPersons, $empty ),

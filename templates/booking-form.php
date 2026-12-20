@@ -41,6 +41,9 @@ $dfk_person = function ( string $name, array $person, array $types, bool $isBook
 		<label>Vorname<input type="text" name="<?php echo esc_attr( $name ); ?>[first_name]" maxlength="100" autocomplete="<?php echo $isBooker ? 'given-name' : 'off'; ?>" value="<?php echo esc_attr( $person['first_name'] ); ?>"></label>
 		<label>Nachname<input type="text" name="<?php echo esc_attr( $name ); ?>[last_name]" maxlength="100" autocomplete="<?php echo $isBooker ? 'family-name' : 'off'; ?>" value="<?php echo esc_attr( $person['last_name'] ); ?>"></label>
 		<label>E-Mail<input type="email" name="<?php echo esc_attr( $name ); ?>[email]" maxlength="254" autocomplete="<?php echo $isBooker ? 'email' : 'off'; ?>" value="<?php echo esc_attr( $person['email'] ); ?>"></label>
+		<?php if ( $isBooker ) : ?>
+			<label>E-Mail wiederholen<input type="email" name="dfk_booking[email_confirm]" maxlength="254" autocomplete="off" value="<?php echo esc_attr( $form['input']['email_confirm'] ); ?>"></label>
+		<?php endif; ?>
 		<label>Teilnehmerart
 			<select name="<?php echo esc_attr( $name ); ?>[type]">
 				<option value="">– bitte wählen –</option>
