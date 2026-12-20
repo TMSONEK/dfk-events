@@ -148,7 +148,7 @@ class BookingService {
 		}
 
 		if ( ! $event->allowMultipleBookings && $this->registrations->hasBooking( $eventId, $people[0]['email'] ) ) {
-			return $this->failed( 'Mit dieser E-Mail-Adresse liegt bereits eine Anmeldung vor. Für Änderungen wenden Sie sich bitte an den Veranstalter.' );
+			return $this->failed( 'Mit dieser E-Mail-Adresse liegt bereits eine Anmeldung vor. Für Änderungen wenden Sie sich bitte an das Einladungsmanagement des DFK unter einladungsmanagement@dfk.eu.' );
 		}
 
 		// Passt die Buchung nicht vollständig in die freien Plätze, kommt sie ganz auf die Warteliste (ADR 0008).
