@@ -49,10 +49,11 @@ class RegistrationService {
 	}
 
 	/**
-	 * Holt eine Buchung von der Warteliste, wenn die freien Plätze für alle ihre Personen reichen.
-	 * Die Veranstaltung ist dabei gesperrt, damit keine gleichzeitige Buchung die Plätze belegt.
+	 * Holt eine Buchung von der Warteliste. Reichen die freien Plätze nicht, wird trotzdem nachgerückt
+	 * (das Einladungsmanagement hält manchmal Plätze zurück) und die Rückmeldung warnt vor der Überbuchung.
+	 * Die Veranstaltung ist dabei gesperrt, damit die Zählung zu gleichzeitigen Buchungen passt.
 	 *
-	 * @return array{ok: bool, message: string}
+	 * @return array{ok: bool, message: string, warning: bool}
 	 */
 	public function promote( int $bookingId, bool $notify ): array {
 		$people = $this->registrations->forBooking( $bookingId );
@@ -76,13 +77,14 @@ class RegistrationService {
 					}
 
 					$booked = $this->registrations->bookedSeats( array( $eventId ) )[ $eventId ] ?? 0;
-					if ( null !== $event->capacity && $booked + $waiting > $event->capacity ) {
-						$free = max( 0, $event->capacity - $booked );
-						return $this->result( false, "Nicht genug freie Plätze: frei $free, benötigt $waiting. Bitte zuerst einzelne Personen stornieren oder die maximale Teilnehmerzahl erhöhen." );
-					}
-
 					$this->registrations->promote( $bookingId );
-					return $this->result( true, "Buchung $bookingId ist von der Warteliste nachgerückt." );
+
+					$message = "Buchung $bookingId ist von der Warteliste nachgerückt.";
+					$over    = null !== $event->capacity && $booked + $waiting > $event->capacity;
+					if ( $over ) {
+						$message .= ' Achtung: Die Veranstaltung ist jetzt überbucht, ' . ( $booked + $waiting ) . ' von ' . $event->capacity . ' Plätzen belegt.';
+					}
+					return $this->result( true, $message, $over );
 				}
 			);
 		} catch ( \RuntimeException $error ) {
@@ -108,10 +110,11 @@ class RegistrationService {
 		return ' Die Mail an die anmeldende Person konnte nicht verschickt werden.';
 	}
 
-	private function result( bool $ok, string $message ): array {
+	private function result( bool $ok, string $message, bool $warning = false ): array {
 		return array(
 			'ok'      => $ok,
 			'message' => $message,
+			'warning' => $warning,
 		);
 	}
 }

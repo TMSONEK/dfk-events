@@ -19,7 +19,7 @@ Keine Erinnerungsmails, keine Mails an einzelne Gäste.
 
 **Gruppenbuchung bei knappen Plätzen** (bestätigt 18.11.2026)
 
-Passt eine Buchung nicht mehr vollständig in die freien Plätze, kommt **die ganze Buchung** auf die Warteliste. Der Mitgliederservice kann einzelne Personen daraus nachrücken lassen. So wird keine Gruppe ungefragt getrennt.
+Passt eine Buchung nicht mehr vollständig in die freien Plätze, kommt **die ganze Buchung** auf die Warteliste. Der Mitgliederservice kann einzelne Personen daraus nachrücken lassen. So wird keine Gruppe ungefragt getrennt. Nachrücken ist auch über die maximale Teilnehmerzahl hinaus erlaubt, weil das Einladungsmanagement manchmal Plätze zurückhält; die Verwaltung warnt vorher und danach (20.12.2026).
 
 ## Folgen
 

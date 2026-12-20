@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
 	<h1>Anmeldungen</h1>
 
 	<?php if ( $result ) : ?>
-		<div class="notice <?php echo $result['ok'] ? 'notice-success' : 'notice-error'; ?>"><p><?php echo esc_html( $result['message'] ); ?></p></div>
+		<div class="notice <?php echo $result['ok'] ? ( empty( $result['warning'] ) ? 'notice-success' : 'notice-warning' ) : 'notice-error'; ?>"><p><?php echo esc_html( $result['message'] ); ?></p></div>
 	<?php endif; ?>
 
 	<form method="get" action="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>">
@@ -71,6 +71,17 @@ defined( 'ABSPATH' ) || exit;
 							<th>Aktionen</th>
 						</tr>
 					</thead>
+					<?php
+					// Rückfrage beim Nachrücken; reichen die Plätze nicht, wird vor der Überbuchung gewarnt (erlaubt).
+					$dfk_promote_question = function ( int $bookingId, int $count ) use ( $event, $view ): string {
+						$question = 'Buchung ' . $bookingId . ' mit ' . $count . ' Person(en) nachrücken lassen?';
+						if ( null === $event->capacity || $view['booked'] + $count <= $event->capacity ) {
+							return $question;
+						}
+						$free = max( 0, $event->capacity - $view['booked'] );
+						return 'Achtung: Es ' . ( 1 === $free ? 'ist nur 1 Platz' : 'sind nur ' . $free . ' Plätze' ) . ' frei, die Buchung hat ' . $count . ' Person(en). Danach ist die Veranstaltung überbucht (' . ( $view['booked'] + $count ) . ' von ' . $event->capacity . ").\n\n" . $question;
+					};
+					?>
 					<?php foreach ( $view['bookings'] as $bookingId => $people ) : ?>
 						<?php
 						$open    = array_filter( $people, fn( Registration $p ) => Registration::STATUS_CANCELLED !== $p->status );
@@ -94,7 +105,7 @@ defined( 'ABSPATH' ) || exit;
 											<button type="submit" class="button button-small" name="do" value="<?php echo esc_attr( 'cancel:' . $person->id ); ?>" onclick="return confirm('<?php echo esc_js( $person->firstName . ' ' . $person->lastName . ' stornieren?' ); ?>')">Stornieren</button>
 										<?php endif; ?>
 										<?php if ( $person->isBooker && $waiting ) : ?>
-											<button type="submit" class="button button-small button-primary" name="do" value="<?php echo esc_attr( 'promote:' . $bookingId ); ?>" onclick="return confirm('<?php echo esc_js( 'Buchung ' . $bookingId . ' mit ' . count( $waiting ) . ' Person(en) nachrücken lassen?' ); ?>')">Nachrücken</button>
+											<button type="submit" class="button button-small button-primary" name="do" value="<?php echo esc_attr( 'promote:' . $bookingId ); ?>" onclick="return confirm('<?php echo esc_js( $dfk_promote_question( $bookingId, count( $waiting ) ) ); ?>')">Nachrücken</button>
 										<?php endif; ?>
 										<?php if ( $person->isBooker && count( $people ) > 1 && $open ) : ?>
 											<button type="submit" class="button button-small" name="do" value="<?php echo esc_attr( 'cancel_booking:' . $bookingId ); ?>" onclick="return confirm('<?php echo esc_js( 'Die ganze Buchung ' . $bookingId . ' stornieren?' ); ?>')">Ganze Buchung stornieren</button>
