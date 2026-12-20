@@ -101,6 +101,7 @@
 .dfk-filter select {
 	min-width: 200px;
 	padding: 8px;
+	line-height: 1.4;
 }
 
 .dfk-filter-reset {
@@ -484,7 +485,14 @@
 	border: 1px solid #999;
 	border-radius: 4px;
 	font-size: 1rem; /* verhindert das Hineinzoomen auf dem iPhone */
+	line-height: 1.4;
 	background: #fff;
+}
+
+.dfk-events .dfk-fields input:not([type="checkbox"]),
+.dfk-events .dfk-fields select,
+.dfk-events .dfk-filter select {
+	height: auto; /* Themes wie Astra setzen eine feste Höhe, dann wird der Text abgeschnitten */
 }
 
 .dfk-check {

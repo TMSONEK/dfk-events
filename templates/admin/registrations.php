@@ -55,7 +55,7 @@ defined( 'ABSPATH' ) || exit;
 				<?php wp_nonce_field( $action ); ?>
 				<p><label><input type="checkbox" name="notify" checked> Anmeldende Person bei Stornierung und Nachrücken per Mail benachrichtigen</label></p>
 
-				<table class="widefat striped">
+				<table class="widefat dfk-booking-table">
 					<thead>
 						<tr>
 							<th>Buchung</th>
@@ -80,7 +80,7 @@ defined( 'ABSPATH' ) || exit;
 							<?php foreach ( $people as $person ) : ?>
 								<tr class="<?php echo esc_attr( 'dfk-' . ( Registration::STATUS_CANCELLED === $person->status ? 'cancelled' : ( $person->waitlist ? 'waitlist' : 'active' ) ) ); ?>">
 									<td><?php echo $person->isBooker ? esc_html( (string) $bookingId ) : ''; ?></td>
-									<td><?php echo $person->isBooker ? '<strong>' : ''; ?><?php echo esc_html( $person->firstName . ' ' . $person->lastName ); ?><?php echo $person->isBooker ? '</strong>' : ''; ?></td>
+									<td class="<?php echo $person->isBooker ? '' : 'dfk-companion'; ?>"><?php echo $person->isBooker ? '<strong>' : ''; ?><?php echo esc_html( $person->firstName . ' ' . $person->lastName ); ?><?php echo $person->isBooker ? '</strong>' : ''; ?></td>
 									<td><a href="mailto:<?php echo esc_attr( $person->email ); ?>"><?php echo esc_html( $person->email ); ?></a></td>
 									<td><?php echo esc_html( $person->typeLabel() ); ?></td>
 									<td><?php echo esc_html( $person->statusLabel() ); ?></td>
@@ -112,7 +112,12 @@ defined( 'ABSPATH' ) || exit;
 	<?php endif; ?>
 </div>
 <style>
-	.dfk-registrations .dfk-booking-group { border-top: 2px solid #c3c4c7; }
+	/* Eine Buchung = ein Block: Linie oben, jede zweite Buchung grau, Begleitpersonen eingerückt */
+	.dfk-registrations .dfk-booking-group tr:first-child td { border-top: 2px solid #8c8f94; }
+	.dfk-registrations .dfk-booking-group:nth-of-type(even) td { background: #f0f0f1; }
+	.dfk-registrations .dfk-booking-group td { padding-top: 6px; padding-bottom: 6px; }
+	.dfk-registrations td.dfk-companion { padding-left: 28px; }
+	.dfk-registrations td.dfk-companion::before { content: "↳ "; color: #8c8f94; }
 	.dfk-registrations tr.dfk-cancelled td { color: #8c8f94; text-decoration: line-through; }
 	.dfk-registrations tr.dfk-cancelled td:last-child { text-decoration: none; }
 	.dfk-registrations tr.dfk-waitlist td:nth-child(5) { color: #b32d2e; font-weight: 600; }
