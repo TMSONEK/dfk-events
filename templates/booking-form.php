@@ -76,7 +76,7 @@ $dfk_person = function ( string $name, array $person, array $types, bool $isBook
 				<p><strong>Bitte prüfen Sie Ihre Angaben:</strong></p>
 				<ul>
 					<?php foreach ( $form['errors'] as $error ) : ?>
-						<li><?php echo esc_html( $error ); ?></li>
+						<li><?php echo make_clickable( esc_html( $error ) ); // E-Mail-Adressen als mailto-Link ?></li>
 					<?php endforeach; ?>
 				</ul>
 			</div>
