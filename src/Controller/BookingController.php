@@ -96,6 +96,7 @@ class BookingController {
 			'show'         => RegistrationState::Open === $state || RegistrationState::Waitlist === $state,
 			'success'      => $success,
 			'waitlistNote' => RegistrationState::Waitlist === $state ? 'Die Veranstaltung ist ausgebucht. Ihre Anmeldung kommt auf die Warteliste.' : '',
+			'submitLabel'  => RegistrationState::Waitlist === $state ? 'Auf die Warteliste setzen' : 'Verbindlich anmelden',
 			'errors'       => $this->errors,
 			'input'        => $input,
 			'types'        => $types,

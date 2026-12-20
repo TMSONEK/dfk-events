@@ -123,6 +123,6 @@ $dfk_person = function ( string $name, array $person, array $types, bool $isBook
 			<p class="dfk-small">Hinweise zur Verarbeitung Ihrer Daten finden Sie in unserer <a href="<?php echo esc_url( $form['privacyUrl'] ); ?>" target="_blank" rel="noopener">Datenschutzerklärung</a>.</p>
 		<?php endif; ?>
 
-		<button type="submit" class="dfk-button">Verbindlich anmelden</button>
+		<button type="submit" class="dfk-button"><?php echo esc_html( $form['submitLabel'] ); ?></button>
 	</form>
 <?php endif; ?>
