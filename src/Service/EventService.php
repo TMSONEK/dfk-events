@@ -128,6 +128,7 @@ class EventService {
 				allowNonMembers: $input['allow_non_members'],
 				allowMultipleBookings: $input['allow_multiple_bookings'],
 				waitlistEnabled: $input['waitlist_enabled'],
+				showSeats: $input['show_seats'],
 				showMediaNotice: $input['show_media_notice'],
 				extraFields: $this->extraFields( $postId, $input )['fields'],
 			)

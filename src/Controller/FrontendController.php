@@ -368,7 +368,7 @@ class FrontendController {
 	private function availabilityText( Event $event, RegistrationState $state, int $booked ): string {
 		switch ( $state ) {
 			case RegistrationState::Open:
-				if ( null === $event->capacity ) {
+				if ( null === $event->capacity || ! $event->showSeats ) {
 					return 'Anmeldung möglich.';
 				}
 				$left = $event->capacity - $booked;

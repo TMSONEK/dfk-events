@@ -155,6 +155,9 @@ class BookingService {
 		$attending = count( $people ) - 1 + ( $bookerAttends ? 1 : 0 );
 		$fits      = null === $event->capacity || $booked + $attending <= $event->capacity;
 		if ( ! $fits && ! $event->waitlistEnabled ) {
+			if ( ! $event->showSeats ) {
+				return $this->failed( 'Für diese Anzahl Personen sind nicht mehr genug Plätze frei.' );
+			}
 			$left = max( 0, $event->capacity - $booked );
 			return $this->failed( 1 === $left ? 'Es ist nur noch 1 Platz frei.' : "Es sind nur noch $left Plätze frei." );
 		}

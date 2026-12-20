@@ -90,8 +90,8 @@ class RestController {
 		$unit  = $this->events->units()[ $this->events->unitIdOf( $event->postId ) ] ?? null;
 		$venue = EventFormat::Online === $event->format ? null : $this->venues->find( (int) $event->venueId );
 
-		$seatsLeft = null; // null = unbegrenzt
-		if ( null !== $event->capacity ) {
+		$seatsLeft = null; // null = unbegrenzt oder nicht öffentlich (seats_visible)
+		if ( null !== $event->capacity && $event->showSeats ) {
 			$seatsLeft = max( 0, $event->capacity - $booked );
 		}
 
@@ -121,6 +121,7 @@ class RestController {
 			'registration_open'      => RegistrationState::Open === $state || RegistrationState::Waitlist === $state,
 			'registration_closes_at' => $event->registrationClosesAt ? $this->isoTime( $event->registrationClosesAt ) : null,
 			'seats_left'             => $seatsLeft,
+			'seats_visible'          => $event->showSeats,
 			'waitlist'               => RegistrationState::Waitlist === $state,
 		);
 	}

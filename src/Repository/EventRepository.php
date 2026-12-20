@@ -115,6 +115,7 @@ class EventRepository {
 			allowNonMembers: (bool) $row['allow_non_members'],
 			allowMultipleBookings: (bool) $row['allow_multiple_bookings'],
 			waitlistEnabled: (bool) $row['waitlist_enabled'],
+			showSeats: (bool) $row['show_seats'],
 			showMediaNotice: (bool) $row['show_media_notice'],
 			extraFields: json_decode( (string) $row['extra_fields'], true ) ?: array(),
 		);
@@ -139,6 +140,7 @@ class EventRepository {
 			'allow_non_members'       => (int) $event->allowNonMembers,
 			'allow_multiple_bookings' => (int) $event->allowMultipleBookings,
 			'waitlist_enabled'        => (int) $event->waitlistEnabled,
+			'show_seats'              => (int) $event->showSeats,
 			'show_media_notice'       => (int) $event->showMediaNotice,
 			'extra_fields'            => $event->extraFields ? wp_json_encode( $event->extraFields, JSON_UNESCAPED_UNICODE ) : null,
 			'updated_at'              => Database::now(),

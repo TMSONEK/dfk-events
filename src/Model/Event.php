@@ -24,6 +24,7 @@ class Event {
 		public readonly bool $allowNonMembers = true,
 		public readonly bool $allowMultipleBookings = false,
 		public readonly bool $waitlistEnabled = true,
+		public readonly bool $showSeats = true, // freie Plätze öffentlich anzeigen
 		public readonly bool $showMediaNotice = true,
 		/** Zusatzfelder, je Feld: key, label, type, scope, required, options, hidden (siehe ExtraFields) */
 		public readonly array $extraFields = array(),

@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 class Database {
 
 	// 1: Tabellen, 2: Startwerte für Texte und Einstellungen
-	private const VERSION = 6;
+	private const VERSION = 7;
 	private const OPTION  = 'dfk_events_db_version';
 
 	/** Absender der Mails (Captain, 18.12.2026) */
@@ -215,6 +215,7 @@ class Database {
 			allow_non_members tinyint(1) NOT NULL DEFAULT 1,
 			allow_multiple_bookings tinyint(1) NOT NULL DEFAULT 0,
 			waitlist_enabled tinyint(1) NOT NULL DEFAULT 1,
+			show_seats tinyint(1) NOT NULL DEFAULT 1,
 			show_media_notice tinyint(1) NOT NULL DEFAULT 1,
 			extra_fields json NULL,
 			purged_at datetime NULL,

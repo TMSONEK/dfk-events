@@ -99,6 +99,7 @@ defined( 'ABSPATH' ) || exit;
 		<td>
 			<input type="number" min="1" class="small-text" id="dfk-capacity" name="dfk_event[capacity]" value="<?php echo esc_attr( $input['capacity'] ); ?>">
 			<span class="description">Leer = unbegrenzt.</span>
+			<p><label><input type="checkbox" name="dfk_event[show_seats]" <?php checked( $input['show_seats'] ); ?>> Freie Plätze öffentlich anzeigen</label></p>
 		</td>
 	</tr>
 	<tr>

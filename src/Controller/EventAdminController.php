@@ -23,7 +23,7 @@ class EventAdminController {
 	private const NONCE_ACTION = 'dfk_event_save';
 
 	private const TEXT_FIELDS  = array( 'starts_at', 'ends_at', 'status', 'format', 'venue_id', 'unit_id', 'registration_closes_at', 'capacity', 'max_per_booking' );
-	private const CHECK_FIELDS = array( 'all_day', 'registration_enabled', 'allow_members', 'allow_non_members', 'allow_multiple_bookings', 'waitlist_enabled', 'show_media_notice' );
+	private const CHECK_FIELDS = array( 'all_day', 'registration_enabled', 'allow_members', 'allow_non_members', 'allow_multiple_bookings', 'waitlist_enabled', 'show_seats', 'show_media_notice' );
 
 	/** @var string[] Fehler des laufenden Speichervorgangs */
 	private array $errors = array();
@@ -298,6 +298,7 @@ class EventAdminController {
 			'allow_non_members'       => $event->allowNonMembers,
 			'allow_multiple_bookings' => $event->allowMultipleBookings,
 			'waitlist_enabled'        => $event->waitlistEnabled,
+			'show_seats'              => $event->showSeats,
 			'show_media_notice'       => $event->showMediaNotice,
 			'extra_fields'            => array_map(
 				fn( array $field ) => array(

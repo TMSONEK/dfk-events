@@ -54,6 +54,7 @@ Taxonomie dfk_unit                    Veranstalter (aus MV T_Veranstalter)
 | `allow_non_members` | TINYINT(1) NOT NULL DEFAULT 1 | |
 | `allow_multiple_bookings` | TINYINT(1) NOT NULL DEFAULT 0 | mehrere Buchungen je E-Mail |
 | `waitlist_enabled` | TINYINT(1) NOT NULL DEFAULT 1 | |
+| `show_seats` | TINYINT(1) NOT NULL DEFAULT 1 | freie Plätze öffentlich anzeigen (Detailseite, App); Migration 7, freigegeben 20.12.2026 |
 | `show_media_notice` | TINYINT(1) NOT NULL DEFAULT 1 | zentralen Foto-/Film-Hinweis anzeigen |
 | `extra_fields` | JSON NULL | Definition der Zusatzfelder (siehe 3.3) |
 | `purged_at` | DATETIME NULL | Zeitpunkt der Bereinigung |
