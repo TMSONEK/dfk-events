@@ -1,33 +1,44 @@
-# DFK Events – Coffeedates (Sonderformat, nach V1)
+# DFK Events – Coffeedates (Sonderformat)
 
-Stand: 20.12.2026 · Status: Anforderungen gesammelt, noch nicht konzipiert und nicht freigegeben.
+Stand: 21.12.2026 · Status: Anforderungen geklärt, Umsetzungsvorschlag und Schemaänderung **noch nicht freigegeben**.
 
-## Anforderungen (Captain, 20.12.2026)
+## Heutiger Ablauf
+
+Gebucht wird über Calendly (eingebunden mit DFK-Logo, 15 Minuten je Termin). DFK Events soll das ersetzen.
+
+## Anforderungen (Captain, 20. und 21.12.2026)
 
 - Ein Coffeedate ist ein **Sonderformat einer Veranstaltung**, kein eigenes System.
-- Es hat mehrere **Termine** (z. B. 10), jeder mit einem **Zeitfenster** (z. B. 30 Minuten). Die Termine legen die DFK-Anwälte fest.
-- Ein Termin ist für **genau eine Person**.
-- Die interessierte Person **wählt einen Termin** über einen kleinen Kalender bzw. eine Terminauswahl.
-- Coffeedates finden **online** statt.
+- Es hat mehrere **Termine** (z. B. 10) mit einem festen Zeitfenster (heute 15 Minuten, genannt wurden auch 30; daher einstellbar). Die Termine legen die DFK-Anwälte fest.
+- Ein Termin ist für **genau eine Person**, je Person und Coffeedate **nur ein Termin** (Prüfung über die E-Mail-Adresse wie bei Veranstaltungen).
+- Die Auswahl läuft über einen kleinen **Kalender**.
+- Coffeedates finden **online** statt (Zoom oder Teams).
 - Gedacht vor allem für **Nichtmitglieder**, Mitglieder dürfen auch buchen.
-- Je Person und Coffeedate **nur ein Termin** (Prüfung über die E-Mail-Adresse wie bei Veranstaltungen).
-- **Keine automatischen Mails an die buchende Person.** Der gebuchte Anwalt schreibt persönlich (heute von Hand).
+- Die Anfrage geht per Mail an **essen@dfk.eu**.
+- **Keine automatische Mail an die buchende Person.** Sie wird danach vom DFK persönlich per Mail eingeladen, mit dem Link zum Coffeedate. Das Plugin speichert keinen Link.
+- Der **Name des Anwalts ist nicht sichtbar**.
+- Angaben im heutigen Formular: Name (Pflicht), E-Mail (Pflicht), „Aus welcher Stadt/Region kommen Sie?“ (freiwillig), Nachricht vorab (freiwillig).
 
-## Erster Gedanke zur Umsetzung (nicht entschieden)
+## Umsetzungsvorschlag
 
-- Neue Veranstaltungsart oder Schalter „Coffeedate“ an der Veranstaltung.
-- Termine je Veranstaltung: Beginn, Ende, Anwalt. Ablage ähnlich wie die Zusatzfelder, ohne eigene Tabelle.
-- Die Anmeldung ist eine normale Zeile in `dfk_registrations` mit Verweis auf den Termin. Damit funktionieren Anmeldeliste, Stornierung durch den Mitgliederservice, MV-Views und Löschung nach 30 Tagen weiter.
-- Ein gebuchter Termin verschwindet aus der Auswahl. Es gibt keine Warteliste und keine Begleitpersonen.
-- Die Prüfung auf doppelte Buchung läuft in derselben gesperrten Transaktion wie heute, sodass kein Termin doppelt vergeben wird.
+- **Backend:** Schalter „Coffeedate“ an der Veranstaltung. Dazu die Dauer je Termin in Minuten und eine Liste von Terminen (Datum, Uhrzeit). Veranstaltungsart, Beginn, Ende und Teilnehmerzahl ergeben sich daraus. Ort, Warteliste und Begleitpersonen entfallen.
+- **Auswahl:** eigener kleiner Monatskalender ohne Bibliothek. Tage mit freien Terminen sind hervorgehoben, ein Klick zeigt die Uhrzeiten. Ohne JavaScript und auf schmalen Bildschirmen erscheint eine Liste nach Tagen. Gebuchte und vergangene Termine werden nicht angeboten.
+- **Formular:** wie bei Veranstaltungen, ohne weitere Personen. Stadt/Region und Nachricht werden als vorhandene Zusatzfelder angelegt.
+- **Mail:** eine neue Mail an essen@dfk.eu mit Termin und Angaben. Die Adresse steht in `dfk_settings`. Nach der Buchung zeigt die Website den Termin und den Hinweis, dass eine Einladung per Mail folgt.
+- **Sicherheit gegen Doppelbuchung:** Der Termin wird in derselben gesperrten Transaktion geprüft wie heute die freien Plätze.
+- **Unverändert nutzbar:** Anmeldeliste, Stornierung (der Termin wird wieder frei), MV-Views, Löschung nach 30 Tagen. Die Frist zählt ab dem letzten Termin.
 
-- Terminauswahl als **Kalender** (Wunsch Captain): eigener kleiner Monatskalender, serverseitig gerendert, mit Vanilla-JS, ohne Bibliothek. Tage mit freien Terminen sind hervorgehoben, ein Klick zeigt die Zeitfenster. Ohne JavaScript und auf schmalen Bildschirmen erscheint eine Liste nach Tagen. Verworfen: flatpickr (neue Abhängigkeit, Uhrzeiten trotzdem selbst bauen), FullCalendar (überdimensioniert).
+### Schemaänderung (Migration 8)
 
-Für die Umsetzung ist eine Schemaänderung nötig. Sie muss vorher freigegeben werden.
+| Tabelle | Spalte | Bedeutung |
+|---|---|---|
+| `dfk_events` | `slot_minutes` SMALLINT UNSIGNED NULL | Dauer je Termin; NULL = normale Veranstaltung |
+| `dfk_events` | `slots` JSON NULL | Liste der Terminbeginne |
+| `dfk_registrations` | `slot_starts_at` DATETIME NULL | gebuchter Termin; NULL = normale Anmeldung |
 
-## Noch offen (klärt der Captain)
+Dazu eine zusätzliche Spalte `Termin` in der View `dfk_mv_anmeldungen_v1`. Bestehende Spalten bleiben unverändert.
 
-1. Erfährt der Anwalt automatisch von der Buchung, etwa per Mail mit Name, E-Mail und Termin? Oder schaut der Mitgliederservice in die Anmeldeliste und gibt es weiter?
-2. Sehen Besucher den Namen des Anwalts beim Termin, oder nur Datum und Uhrzeit?
-3. Welche Angaben braucht das Formular außer Name, E-Mail und Mitglied/Nichtmitglied, zum Beispiel ein Thema oder eine Frage? Das ginge über die vorhandenen Zusatzfelder.
-4. Woher kommt der Online-Link? Es wird Zoom oder Teams sein. Schickt ihn der Anwalt persönlich, oder steht er am Termin?
+## Noch offen
+
+1. Soll die DRE (Einwilligung in weitere Informationen) auch beim Coffeedate Pflicht sein? Das heutige Formular fragt sie nicht ab.
+2. Kann es zur selben Uhrzeit mehrere Termine geben, weil mehrere Anwälte Zeit haben? Der Vorschlag geht von einem Termin je Uhrzeit aus.
