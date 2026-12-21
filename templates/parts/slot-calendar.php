@@ -12,6 +12,7 @@ defined( 'ABSPATH' ) || exit;
 	<legend>Termin wählen *</legend>
 
 	<div class="dfk-calendar" hidden>
+		<p class="dfk-step"><strong>1. Tag wählen</strong> <span>Die rot umrandeten Tage haben freie Termine.</span></p>
 		<?php foreach ( $form['calendar']['months'] as $dfk_index => $dfk_month ) : ?>
 			<div class="dfk-month" <?php echo $dfk_index ? 'hidden' : ''; ?>>
 				<div class="dfk-month-head">
@@ -36,9 +37,10 @@ defined( 'ABSPATH' ) || exit;
 		<?php endforeach; ?>
 	</div>
 
+	<p class="dfk-step dfk-step-time" hidden><strong>2. Uhrzeit wählen</strong> <span class="dfk-step-hint">Bitte zuerst oben einen Tag anklicken.</span></p>
 	<?php foreach ( $form['calendar']['days'] as $dfk_date => $dfk_day ) : ?>
 		<div class="dfk-slot-day" data-day="<?php echo esc_attr( $dfk_date ); ?>" role="group" aria-label="<?php echo esc_attr( $dfk_day['label'] ); ?>">
-			<p><strong><?php echo esc_html( $dfk_day['label'] ); ?></strong></p>
+			<p class="dfk-slot-date"><?php echo esc_html( $dfk_day['label'] ); ?></p>
 			<div class="dfk-slot-times">
 				<?php foreach ( $dfk_day['times'] as $dfk_slot => $dfk_time ) : ?>
 					<label class="dfk-slot"><input type="radio" name="dfk_booking[slot]" value="<?php echo esc_attr( $dfk_slot ); ?>" <?php checked( $form['input']['slot'], $dfk_slot ); ?>><span><?php echo esc_html( $dfk_time ); ?></span></label>
@@ -46,4 +48,5 @@ defined( 'ABSPATH' ) || exit;
 			</div>
 		</div>
 	<?php endforeach; ?>
+	<p class="dfk-slot-chosen" role="status" hidden></p>
 </fieldset>

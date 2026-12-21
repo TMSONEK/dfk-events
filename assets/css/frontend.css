@@ -758,6 +758,31 @@
 	margin: 0 0 8px;
 }
 
+.dfk-events .dfk-step {
+	margin: 0 0 12px;
+}
+
+.dfk-events .dfk-step-time {
+	margin: 20px 0 0;
+}
+
+.dfk-step span {
+	display: block;
+	font-size: 0.9rem;
+}
+
+.dfk-step span[hidden] {
+	display: none;
+}
+
+.dfk-slots .dfk-slot-chosen {
+	margin: 16px 0 0;
+	padding: 10px 14px;
+	border-left: 4px solid var(--dfk-red);
+	background: var(--dfk-grey);
+	font-weight: 700;
+}
+
 .dfk-slot-times {
 	display: flex;
 	flex-wrap: wrap;
@@ -771,12 +796,18 @@
 
 .dfk-slot input {
 	position: absolute;
-	opacity: 0;
+	top: 50%;
+	left: 12px;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	transform: translateY(-50%);
+	accent-color: var(--dfk-black);
 }
 
 .dfk-slot span {
 	display: block;
-	padding: 8px 14px;
+	padding: 8px 14px 8px 38px;
 	border: 1px solid var(--dfk-red);
 	border-radius: 4px;
 	background: #fff;

@@ -47,7 +47,7 @@ class BookingService {
 		$people = array_map( array( $this, 'normalize' ), $people );
 		$errors = $this->checkPeople( $event, $people, $bookerAttends );
 		if ( $event->isCoffeedate() && ! in_array( $slot, $event->slots, true ) ) {
-			array_unshift( $errors, 'Bitte wählen Sie einen Termin.' );
+			array_unshift( $errors, 'Bitte wählen Sie unter „Termin wählen“ zuerst einen Tag und dann eine Uhrzeit.' );
 		}
 
 		// Zusatzfelder: je Person, die teilnimmt; Felder je Buchung stehen in der Zeile der anmeldenden Person.

@@ -48,7 +48,18 @@ if ( calendar ) {
 	const showMonth = ( current ) => months.forEach( ( month, index ) => {
 		month.hidden = index !== current;
 	} );
+	const hint = document.querySelector( '.dfk-step-hint' );
+	const summary = document.querySelector( '.dfk-slot-chosen' );
+
+	const showChosen = () => {
+		const slot = document.querySelector( '.dfk-slot input:checked' );
+		summary.hidden = ! slot;
+		if ( slot ) {
+			summary.textContent = 'Ihr Termin: ' + slot.closest( '.dfk-slot-day' ).querySelector( '.dfk-slot-date' ).textContent + ', ' + slot.nextElementSibling.textContent;
+		}
+	};
 	const showDay = ( day ) => {
+		hint.hidden = Boolean( day );
 		dayButtons.forEach( ( button ) => button.setAttribute( 'aria-pressed', String( button.dataset.day === day ) ) );
 		dayLists.forEach( ( list ) => {
 			list.hidden = list.dataset.day !== day;
@@ -57,6 +68,7 @@ if ( calendar ) {
 				list.querySelectorAll( 'input' ).forEach( ( input ) => { input.checked = false; } );
 			}
 		} );
+		showChosen();
 	};
 
 	months.forEach( ( month, index ) => {
@@ -69,9 +81,12 @@ if ( calendar ) {
 	} );
 	dayButtons.forEach( ( button ) => button.addEventListener( 'click', () => showDay( button.dataset.day ) ) );
 
-	// Start: der schon gewählte Termin (nach einem Fehler), sonst der erste freie Tag
-	const chosen = document.querySelector( '.dfk-slot input:checked' )?.closest( '.dfk-slot-day' ).dataset.day ?? dayButtons[ 0 ]?.dataset.day;
+	dayLists.forEach( ( list ) => list.addEventListener( 'change', showChosen ) );
+
+	// Start ohne Auswahl, damit klar ist, dass man wählen muss; nach einem Fehler bleibt der gewählte Termin.
+	const chosen = document.querySelector( '.dfk-slot input:checked' )?.closest( '.dfk-slot-day' ).dataset.day;
 	showMonth( Math.max( 0, months.findIndex( ( month ) => month.querySelector( '[data-day="' + chosen + '"]' ) ) ) );
 	showDay( chosen );
+	document.querySelector( '.dfk-step-time' ).hidden = false;
 	calendar.hidden = false;
 }
