@@ -92,6 +92,10 @@ class EventAdminController {
 	}
 
 	public function addMetaBox( \WP_Post $post ): void {
+		// Astra hängt diese Kästen an jeden Inhaltstyp. Hier verwirren sie nur, gespeicherte Werte bleiben erhalten.
+		remove_meta_box( 'astra_settings_meta_box', Plugin::POST_TYPE, 'side' );
+		remove_meta_box( 'postcustom', Plugin::POST_TYPE, 'normal' );
+
 		add_meta_box( 'dfk-event-data', $this->isCoffeedate( $post->ID ) ? 'Coffeedate' : 'Veranstaltungsdaten', array( $this, 'renderMetaBox' ), Plugin::POST_TYPE, 'normal', 'high' );
 	}
 
