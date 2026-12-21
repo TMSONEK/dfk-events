@@ -22,6 +22,8 @@ class BookingController {
 	private const MIN_SECONDS = 3;  // schneller füllt kein Mensch das Formular aus
 	private const MAX_PER_IP  = 20; // Anmeldeversuche je Stunde und IP-Adresse
 
+	private const EMPTY_PERSON = array( 'first_name' => '', 'last_name' => '', 'email' => '', 'type' => '', 'extra' => array() );
+
 	/** Fehler und Eingaben des abgeschickten Formulars in dieser Anfrage */
 	private array $errors = array();
 	private ?array $input = null;
@@ -101,6 +103,10 @@ class BookingController {
 		}
 
 		$input = $this->input ?? $this->prefill( $event->isCoffeedate() ? 0 : $event->maxPerBooking );
+		// Ausgeblendete Personenblöcke schickt der Browser nicht mit; nach einem Fehler wieder auffüllen.
+		if ( ! $event->isCoffeedate() ) {
+			$input['guests'] = array_pad( $input['guests'], $event->maxPerBooking, self::EMPTY_PERSON );
+		}
 		$time  = (string) time();
 
 		return array(
@@ -194,8 +200,7 @@ class BookingController {
 
 	/** Leeres Formular; angemeldete Benutzer bekommen ihren Namen und ihre E-Mail vorbelegt. */
 	private function prefill( int $maxPersons ): array {
-		$empty  = array( 'first_name' => '', 'last_name' => '', 'email' => '', 'type' => '', 'extra' => array() );
-		$booker = $empty;
+		$booker = self::EMPTY_PERSON;
 		if ( is_user_logged_in() ) {
 			$user   = wp_get_current_user();
 			$booker = array(
@@ -212,7 +217,7 @@ class BookingController {
 			'email_confirm' => $booker['email'],
 			'attends' => true,
 			// so viele Blöcke wie Personen erlaubt, falls die anmeldende Person selbst nicht teilnimmt
-			'guests'  => array_fill( 0, $maxPersons, $empty ),
+			'guests'  => array_fill( 0, $maxPersons, self::EMPTY_PERSON ),
 			'extra'   => array(),
 			'consent' => false,
 			'slot'    => '',
