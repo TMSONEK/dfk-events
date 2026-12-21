@@ -26,6 +26,7 @@ class Event {
 		public readonly bool $waitlistEnabled = true,
 		public readonly bool $showSeats = true, // freie Plätze öffentlich anzeigen
 		public readonly bool $showMediaNotice = true,
+		public readonly bool $isPaid = false, // kostenpflichtig: nur Hinweis auf die DFK-Kompetenz GmbH, keine Abrechnung (ADR 0001)
 		/** Zusatzfelder, je Feld: key, label, type, scope, required, options, hidden (siehe ExtraFields) */
 		public readonly array $extraFields = array(),
 		public readonly ?int $slotMinutes = null, // Dauer je Termin; null = kein Coffeedate

@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 class Database {
 
 	// 1: Tabellen, 2: Startwerte für Texte und Einstellungen
-	private const VERSION = 8;
+	private const VERSION = 9;
 	private const OPTION  = 'dfk_events_db_version';
 
 	/** Absender der Mails (Captain, 18.12.2026) */
@@ -73,6 +73,7 @@ class Database {
 			'mail_from_address'              => self::MAIL_FROM, // leer = Absender von WordPress
 			'contact_email'                  => '',
 			'media_notice'                   => self::MEDIA_NOTICE,
+			'paid_notice'                    => 'Diese Veranstaltung wird über die DFK-Kompetenz GmbH als Servicegesellschaft des Verbandes abgewickelt.',
 			'consent_text'                   => self::CONSENT_TEXT,
 			'purge_days'                     => '30',
 			'coffeedate_mail_to'             => 'essen@dfk.eu', // Coffeedate-Buchungen gehen nur an den DFK, nicht an die buchende Person
@@ -220,6 +221,7 @@ class Database {
 			waitlist_enabled tinyint(1) NOT NULL DEFAULT 1,
 			show_seats tinyint(1) NOT NULL DEFAULT 1,
 			show_media_notice tinyint(1) NOT NULL DEFAULT 1,
+			is_paid tinyint(1) NOT NULL DEFAULT 0,
 			extra_fields json NULL,
 			slot_minutes smallint(5) unsigned NULL,
 			slots json NULL,

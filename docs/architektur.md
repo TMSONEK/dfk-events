@@ -8,7 +8,7 @@ Die ursprüngliche Analyse (Widersprüche, Optionen, Codeskizzen) ist erledigt u
 
 | ID | Entscheidung | ADR |
 |---|---|---|
-| E-F1 | Keine Bezahlung. Alle Veranstaltungen sind kostenfrei, das Plugin ist ein reines **RSVP-System**. | [0001](adr/0001-keine-bezahlung.md) |
+| E-F1 | Keine Bezahlung im Plugin, es ist ein reines **RSVP-System**. Kostenpflichtige Veranstaltungen bekommen nur einen Hinweis auf die DFK-Kompetenz GmbH. | [0001](adr/0001-keine-bezahlung.md) |
 | E-F3 | **Buchen ist immer ohne Login möglich.** Ein Login füllt nur Daten vor und ist keine Voraussetzung. | [0002](adr/0002-buchung-ohne-login.md) |
 | E-F4 | Teilnehmerart per **Dropdown „Mitglied / Nichtmitglied“** für jede Person der Buchung, auch für mit angemeldete Gäste. Selbstauskunft ohne Prüfung, keine Mitgliedsnummer. „Gast“ = Begleitperson, nicht Nichtmitglied. | [0003](adr/0003-teilnehmerart-selbstauskunft.md) |
 | – | Buchung = anmeldende Person + 1…n Teilnehmer. Die anmeldende Person nimmt standardmäßig selbst teil (Häkchen), kann aber auch nur andere anmelden. | [0004](adr/0004-anmeldende-person-und-teilnehmer.md) |

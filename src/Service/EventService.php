@@ -153,6 +153,7 @@ class EventService {
 				waitlistEnabled: $input['waitlist_enabled'],
 				showSeats: $input['show_seats'],
 				showMediaNotice: $input['show_media_notice'],
+				isPaid: $input['is_paid'],
 				extraFields: $this->extraFields( $postId, $input )['fields'],
 				slotMinutes: $isCoffeedate ? (int) $input['slot_minutes'] : null,
 				slots: $isCoffeedate ? $this->slots( $input ) : array(),
@@ -295,6 +296,7 @@ class EventService {
 				'allow_multiple_bookings' => false,
 				'waitlist_enabled'        => false,
 				'show_media_notice'       => false,
+				'is_paid'                 => false,
 			)
 		);
 	}

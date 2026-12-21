@@ -153,6 +153,13 @@ defined( 'ABSPATH' ) || exit;
 		</td>
 	</tr>
 	<tr>
+		<th scope="row">Kosten</th>
+		<td>
+			<label><input type="checkbox" name="dfk_event[is_paid]" <?php checked( $input['is_paid'] ); ?>> Kostenpflichtig (Abwicklung über die DFK-Kompetenz GmbH)</label>
+			<p class="description">Zeigt den Hinweis auf der Veranstaltungsseite. Kostenbeitrag und Stornofrist bitte in die Beschreibung schreiben.</p>
+		</td>
+	</tr>
+	<tr>
 		<th scope="row">Hinweis</th>
 		<td><label><input type="checkbox" name="dfk_event[show_media_notice]" <?php checked( $input['show_media_notice'] ); ?>> Hinweis zu Foto- und Filmaufnahmen anzeigen</label></td>
 	</tr>

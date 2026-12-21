@@ -57,6 +57,10 @@ the_post(); // für the_content()
 				<p>Anmeldeschluss: <strong><?php echo esc_html( $view['closes'] ); ?></strong></p>
 			<?php endif; ?>
 
+			<?php if ( $view['paidNotice'] ) : ?>
+				<p class="dfk-paid-notice"><strong><?php echo esc_html( $view['paidNotice'] ); ?></strong></p>
+			<?php endif; ?>
+
 			<?php if ( $view['availability'] ) : ?>
 				<div id="anmeldung" class="dfk-registration">
 					<p class="dfk-availability"><?php echo esc_html( $view['availability'] ); ?></p>

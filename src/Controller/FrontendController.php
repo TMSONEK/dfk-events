@@ -360,6 +360,7 @@ class FrontendController {
 			'availability'  => $this->availabilityText( $event, $state, $booked ),
 			'form'          => $this->booking->formView( $event, $state, $this->service->freeSlots( $event, Database::now() ) ),
 			'mediaNotice'   => $mediaNotice,
+			'paidNotice'    => $event->isPaid ? $this->settings->get( 'paid_notice' ) : '',
 			'address'       => $mapQuery ? $this->locationLines( $event, $venue ) : array(),
 			'directions'    => $venue ? $venue->directions : '',
 			'mapEmbed'      => $mapQuery ? 'https://maps.google.com/maps?q=' . rawurlencode( $mapQuery ) . '&z=15&output=embed' : '',

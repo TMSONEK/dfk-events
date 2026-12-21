@@ -16,3 +16,11 @@ Alle Veranstaltungen sind kostenfrei. DFK Events ist ein reines Anmeldesystem (R
 - Eine Buchung ist sofort gültig. Es gibt keinen Zustand „wartet auf Zahlung“.
 - Die Begriffe im Code lauten „Buchung“ bzw. „Anmeldung“ und „Teilnehmer“, nicht „Ticket“ oder „Bestellung“. Der spätere QR-Code für den Check-in ist dem Teilnehmer zugeordnet.
 - Kommt später doch Bezahlung hinzu, wird das als eigenes Modul an den `BookingService` angebunden. Das Datenmodell sieht dafür bewusst nichts vor.
+
+## Ergänzung (Captain, 21.12.2026)
+
+Es gibt doch kostenpflichtige Veranstaltungen. Sie werden über die DFK-Kompetenz GmbH abgewickelt, nicht im Plugin. Die Entscheidung bleibt daher bestehen: keine Zahlungen, Preise oder Rechnungen.
+
+- Der Haken „Kostenpflichtig“ (`is_paid`) zeigt auf der Veranstaltungsseite einen zentralen Hinweis (`paid_notice`).
+- Kostenbeitrag und Stornofrist stehen in der Beschreibung.
+- Möglich für später: den Kostenbeitrag als eigenes Feld aufnehmen und ausweisen.

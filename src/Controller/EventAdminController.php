@@ -23,7 +23,7 @@ class EventAdminController {
 	private const NONCE_ACTION = 'dfk_event_save';
 
 	private const TEXT_FIELDS  = array( 'starts_at', 'ends_at', 'status', 'format', 'venue_id', 'unit_id', 'registration_closes_at', 'capacity', 'max_per_booking', 'slot_minutes' );
-	private const CHECK_FIELDS = array( 'all_day', 'registration_enabled', 'allow_members', 'allow_non_members', 'allow_multiple_bookings', 'waitlist_enabled', 'show_seats', 'show_media_notice' );
+	private const CHECK_FIELDS = array( 'all_day', 'registration_enabled', 'allow_members', 'allow_non_members', 'allow_multiple_bookings', 'waitlist_enabled', 'show_seats', 'show_media_notice', 'is_paid' );
 
 	/** Beitragsfeld: als Coffeedate angelegt. Merkt sich die Maske, solange noch keine Veranstaltungsdaten gespeichert sind. */
 	private const META_COFFEEDATE = '_dfk_coffeedate';
@@ -342,6 +342,7 @@ class EventAdminController {
 			'waitlist_enabled'        => $event->waitlistEnabled,
 			'show_seats'              => $event->showSeats,
 			'show_media_notice'       => $event->showMediaNotice,
+			'is_paid'                 => $event->isPaid,
 			'slot_minutes'            => (string) ( $event->slotMinutes ?? 15 ),
 			'slots'                   => array_map( array( $this, 'toFieldValue' ), $event->slots ),
 			'extra_fields'            => array_map(
