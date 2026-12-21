@@ -15,7 +15,7 @@ Umsetzung in Etappen freigegeben (Captain, 17.12.2026).
 | A2 | Rollen und Rechte | **Nur WordPress-Administratoren** legen Veranstaltungen an und sehen Anmeldungen. Intern trotzdem eigene Rechte (Capabilities), die nur der Administrator-Rolle zugewiesen werden – so lässt sich das später ohne Umbau erweitern |
 | A3 | Stornierung | **Keine Selbst-Stornierung.** Teilnehmer melden sich beim Mitgliederservice (Mail/Telefon), der storniert. Kann sich später ändern. Folge: Der Verwaltungslink per Token entfällt in V1 |
 | A4 | Mehrfachanmeldung | Doppelt ist eine **zweite Buchung mit identischer E-Mail der anmeldenden Person** bei derselben Veranstaltung. Innerhalb einer Buchung ist dieselbe E-Mail erlaubt. Pro Veranstaltung abschaltbar (AGENTS.md §7) |
-| A5 | Gleiche E-Mail in einer Buchung | Erlaubt |
+| A5 | Gleiche E-Mail in einer Buchung | Erlaubt. Bestätigt am 21.12.2026: Begleitpersonen werden nicht auf doppelte E-Mails geprüft, weil z. B. Familien oft die Adresse der anmeldenden Person angeben |
 | A7 | Wiederkehrende Veranstaltungen / Duplizieren | **Nicht in V1**, „nice to have“ für später |
 | A8 | Übersicht | Kacheln mit Bild als Standard, kompakte Liste umschaltbar; **bisheriges Erscheinungsbild möglichst beibehalten; Gestaltung mit Elementor muss möglich sein** (siehe B5) |
 | A9 | Standortsuche der Besucher | **Nominatim.** Die Anfrage stellt der Server, nicht der Browser – die IP des Besuchers geht nicht an Nominatim. Ergebnisse je PLZ/Ort werden zwischengespeichert (Nutzungsrichtlinie von Nominatim). Die lokale PLZ-Tabelle entfällt |
