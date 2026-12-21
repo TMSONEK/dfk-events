@@ -19,10 +19,33 @@ defined( 'ABSPATH' ) || exit;
 ?>
 <table class="form-table" role="presentation">
 	<tr>
+		<th scope="row">Sonderformat</th>
+		<td>
+			<label><input type="checkbox" id="dfk-coffeedate" name="dfk_event[coffeedate]" <?php checked( $input['coffeedate'] ); ?>> Coffeedate</label>
+			<p class="description">Einzelne Online-Termine für je eine Person. Buchungen gehen per Mail an den DFK, die buchende Person bekommt keine automatische Mail.</p>
+		</td>
+	</tr>
+	<tr class="dfk-coffeedate-only">
+		<th scope="row"><label for="dfk-slot-minutes">Dauer je Termin</label></th>
+		<td><input type="number" min="1" max="480" class="small-text" id="dfk-slot-minutes" name="dfk_event[slot_minutes]" value="<?php echo esc_attr( $input['slot_minutes'] ); ?>"> Minuten</td>
+	</tr>
+	<tr class="dfk-coffeedate-only">
+		<th scope="row">Termine</th>
+		<td>
+			<div id="dfk-slots">
+				<?php foreach ( array_merge( $input['slots'], array( '' ) ) as $slot ) : ?>
+					<p><input type="datetime-local" name="dfk_event[slots][]" value="<?php echo esc_attr( $slot ); ?>" aria-label="Termin"></p>
+				<?php endforeach; ?>
+			</div>
+			<p><button type="button" class="button" id="dfk-add-slot" hidden>+ Weiterer Termin</button></p>
+			<p class="description">Ein leeres Feld entfernt den Termin. Gebuchte Termine lassen sich erst nach der Stornierung entfernen.</p>
+		</td>
+	</tr>
+	<tr class="dfk-not-coffeedate">
 		<th scope="row"><label for="dfk-starts-at">Beginn</label></th>
 		<td><input type="datetime-local" id="dfk-starts-at" name="dfk_event[starts_at]" value="<?php echo esc_attr( $input['starts_at'] ); ?>"></td>
 	</tr>
-	<tr>
+	<tr class="dfk-not-coffeedate">
 		<th scope="row"><label for="dfk-ends-at">Ende</label></th>
 		<td>
 			<input type="datetime-local" id="dfk-ends-at" name="dfk_event[ends_at]" value="<?php echo esc_attr( $input['ends_at'] ); ?>">
@@ -42,7 +65,7 @@ defined( 'ABSPATH' ) || exit;
 			</select>
 		</td>
 	</tr>
-	<tr>
+	<tr class="dfk-not-coffeedate">
 		<th scope="row"><label for="dfk-format">Veranstaltungsart</label></th>
 		<td>
 			<select id="dfk-format" name="dfk_event[format]">
@@ -83,8 +106,8 @@ defined( 'ABSPATH' ) || exit;
 		<th scope="row">Anmeldung</th>
 		<td>
 			<p><label><input type="checkbox" name="dfk_event[registration_enabled]" <?php checked( $input['registration_enabled'] ); ?>> Anmeldung über die Website</label></p>
-			<p><label><input type="checkbox" name="dfk_event[waitlist_enabled]" <?php checked( $input['waitlist_enabled'] ); ?>> Warteliste, wenn ausgebucht</label></p>
-			<p><label><input type="checkbox" name="dfk_event[allow_multiple_bookings]" <?php checked( $input['allow_multiple_bookings'] ); ?>> Mehrere Buchungen mit derselben E-Mail-Adresse erlauben</label></p>
+			<p class="dfk-not-coffeedate"><label><input type="checkbox" name="dfk_event[waitlist_enabled]" <?php checked( $input['waitlist_enabled'] ); ?>> Warteliste, wenn ausgebucht</label></p>
+			<p class="dfk-not-coffeedate"><label><input type="checkbox" name="dfk_event[allow_multiple_bookings]" <?php checked( $input['allow_multiple_bookings'] ); ?>> Mehrere Buchungen mit derselben E-Mail-Adresse erlauben</label></p>
 		</td>
 	</tr>
 	<tr>
@@ -94,7 +117,7 @@ defined( 'ABSPATH' ) || exit;
 			<p class="description">Leer = kein eigener Anmeldeschluss.</p>
 		</td>
 	</tr>
-	<tr>
+	<tr class="dfk-not-coffeedate">
 		<th scope="row"><label for="dfk-capacity">Maximale Teilnehmerzahl</label></th>
 		<td>
 			<input type="number" min="1" class="small-text" id="dfk-capacity" name="dfk_event[capacity]" value="<?php echo esc_attr( $input['capacity'] ); ?>">
@@ -102,7 +125,7 @@ defined( 'ABSPATH' ) || exit;
 			<p><label><input type="checkbox" name="dfk_event[show_seats]" <?php checked( $input['show_seats'] ); ?>> Freie Plätze öffentlich anzeigen</label></p>
 		</td>
 	</tr>
-	<tr>
+	<tr class="dfk-not-coffeedate">
 		<th scope="row"><label for="dfk-max-per-booking">Personen je Buchung</label></th>
 		<td><input type="number" min="1" class="small-text" id="dfk-max-per-booking" name="dfk_event[max_per_booking]" value="<?php echo esc_attr( $input['max_per_booking'] ); ?>"> <span class="description">höchstens</span></td>
 	</tr>
@@ -113,7 +136,7 @@ defined( 'ABSPATH' ) || exit;
 			<p><label><input type="checkbox" name="dfk_event[allow_non_members]" <?php checked( $input['allow_non_members'] ); ?>> Nichtmitglieder</label></p>
 		</td>
 	</tr>
-	<tr>
+	<tr class="dfk-not-coffeedate">
 		<th scope="row">Hinweis</th>
 		<td><label><input type="checkbox" name="dfk_event[show_media_notice]" <?php checked( $input['show_media_notice'] ); ?>> Hinweis zu Foto- und Filmaufnahmen anzeigen</label></td>
 	</tr>

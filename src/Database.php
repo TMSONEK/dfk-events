@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 class Database {
 
 	// 1: Tabellen, 2: Startwerte für Texte und Einstellungen
-	private const VERSION = 7;
+	private const VERSION = 8;
 	private const OPTION  = 'dfk_events_db_version';
 
 	/** Absender der Mails (Captain, 18.12.2026) */
@@ -75,6 +75,9 @@ class Database {
 			'media_notice'                   => self::MEDIA_NOTICE,
 			'consent_text'                   => self::CONSENT_TEXT,
 			'purge_days'                     => '30',
+			'coffeedate_mail_to'             => 'essen@dfk.eu', // Coffeedate-Buchungen gehen nur an den DFK, nicht an die buchende Person
+			'mail_coffeedate_subject'        => 'Coffeedate-Anfrage: {termin}',
+			'mail_coffeedate_body'           => "Neue Buchung für „{veranstaltung}“\n\nTermin: {termin}\nName: {vorname} {nachname}\nE-Mail: {email}\nTeilnehmerart: {teilnehmerart}\n{angaben}\n\nDie Person hat keine automatische Mail bekommen. Bitte laden Sie sie persönlich ein und schicken Sie den Link zum Coffeedate.",
 			'mail_booking_confirmed_subject' => 'Ihre Anmeldung: {veranstaltung} am {datum}',
 			'mail_booking_confirmed_body'    => "Guten Tag {vorname} {nachname},\n\nvielen Dank für Ihre Anmeldung. Wir freuen uns, Sie bei folgender Veranstaltung begrüßen zu dürfen:\n\n{veranstaltung}\n{datum}, {uhrzeit}\n{ort}\nVeranstalter: {veranstalter}\n\nAngemeldete Personen:\n{teilnehmerliste}\n\nAlle Informationen zur Veranstaltung: {link}\n\nFalls Sie oder eine der angemeldeten Personen nicht teilnehmen können, geben Sie uns bitte kurz Bescheid: {kontakt}" . $signature,
 			'mail_booking_waitlist_subject'  => 'Warteliste: {veranstaltung} am {datum}',
@@ -144,7 +147,7 @@ class Database {
 				LEFT JOIN {$p}dfk_venues v ON v.id = e.venue_id
 				WHERE p.post_status <> 'trash'",
 
-			// DRE: Zeitpunkt der datenschutzrechtlichen Einwilligung, NULL = keine
+			// DRE: Zeitpunkt der datenschutzrechtlichen Einwilligung, NULL = keine. Termin: nur bei Coffeedates
 			"{$p}dfk_mv_anmeldungen_v1" => "SELECT r.id AS AnmeldungID, r.event_id AS VeranstaltungID, r.booking_id AS BuchungID,
 				IF(r.is_booker = 1, 'H', 'B') AS GastStatus,
 				r.first_name AS Vorname, r.last_name AS Nachname, r.email AS EMail,
@@ -154,7 +157,7 @@ class Database {
 				r.waitlist AS Warteliste,
 				CAST(JSON_UNQUOTE(JSON_EXTRACT(r.extra_values, '$._dre')) AS DATETIME) AS DRE,
 				JSON_REMOVE(r.extra_values, '$._dre') AS Zusatzangaben,
-				r.created_at AS Anmeldedatum, r.updated_at AS LastUpdate
+				r.created_at AS Anmeldedatum, r.updated_at AS LastUpdate, r.slot_starts_at AS Termin
 				FROM {$p}dfk_registrations r",
 
 			// Zusatzangaben als Zeilen: Felddefinition der Veranstaltung mal Werte der Anmeldung
@@ -218,6 +221,8 @@ class Database {
 			show_seats tinyint(1) NOT NULL DEFAULT 1,
 			show_media_notice tinyint(1) NOT NULL DEFAULT 1,
 			extra_fields json NULL,
+			slot_minutes smallint(5) unsigned NULL,
+			slots json NULL,
 			purged_at datetime NULL,
 			created_at datetime NOT NULL,
 			updated_at datetime NOT NULL,
@@ -258,6 +263,7 @@ class Database {
 			status varchar(20) NOT NULL DEFAULT 'active',
 			waitlist tinyint(1) NOT NULL DEFAULT 0,
 			extra_values json NULL,
+			slot_starts_at datetime NULL,
 			mv_member_no int(10) unsigned NULL,
 			mv_status varchar(30) NULL,
 			mv_updated_at datetime NULL,

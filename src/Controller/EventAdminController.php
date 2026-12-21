@@ -22,8 +22,8 @@ class EventAdminController {
 	private const NONCE        = 'dfk_event_nonce';
 	private const NONCE_ACTION = 'dfk_event_save';
 
-	private const TEXT_FIELDS  = array( 'starts_at', 'ends_at', 'status', 'format', 'venue_id', 'unit_id', 'registration_closes_at', 'capacity', 'max_per_booking' );
-	private const CHECK_FIELDS = array( 'all_day', 'registration_enabled', 'allow_members', 'allow_non_members', 'allow_multiple_bookings', 'waitlist_enabled', 'show_seats', 'show_media_notice' );
+	private const TEXT_FIELDS  = array( 'starts_at', 'ends_at', 'status', 'format', 'venue_id', 'unit_id', 'registration_closes_at', 'capacity', 'max_per_booking', 'slot_minutes' );
+	private const CHECK_FIELDS = array( 'all_day', 'registration_enabled', 'allow_members', 'allow_non_members', 'allow_multiple_bookings', 'waitlist_enabled', 'show_seats', 'show_media_notice', 'coffeedate' );
 
 	/** @var string[] Fehler des laufenden Speichervorgangs */
 	private array $errors = array();
@@ -273,6 +273,7 @@ class EventAdminController {
 				'remove'   => isset( $row['remove'] ),
 			);
 		}
+		$input['slots']            = array_values( array_map( 'sanitize_text_field', array_filter( (array) ( $raw['slots'] ?? array() ), 'is_string' ) ) );
 		$input['copy_fields_from'] = (string) absint( $raw['copy_fields_from'] ?? 0 );
 		return $input;
 	}
@@ -300,6 +301,9 @@ class EventAdminController {
 			'waitlist_enabled'        => $event->waitlistEnabled,
 			'show_seats'              => $event->showSeats,
 			'show_media_notice'       => $event->showMediaNotice,
+			'coffeedate'              => $event->isCoffeedate(),
+			'slot_minutes'            => (string) ( $event->slotMinutes ?? 15 ),
+			'slots'                   => array_map( array( $this, 'toFieldValue' ), $event->slots ),
 			'extra_fields'            => array_map(
 				fn( array $field ) => array(
 					'key'      => $field['key'],

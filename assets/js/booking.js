@@ -1,7 +1,7 @@
 // Anmeldeformular: weitere Personen nur bei Bedarf einblenden. Ohne JavaScript sind alle Blöcke sichtbar.
 const form = document.querySelector( '.dfk-booking' );
 
-if ( form ) {
+if ( form && form.querySelector( '.dfk-guest' ) ) {
 	const max = Number( form.dataset.max );
 	const attends = form.querySelector( 'input[name="dfk_booking[attends]"]' );
 	const guests = Array.from( form.querySelectorAll( '.dfk-guest' ) );
@@ -35,4 +35,43 @@ if ( form ) {
 	}
 	attends.addEventListener( 'change', update );
 	update();
+}
+
+// Coffeedate: Monatskalender statt der langen Terminliste. Ein Klick auf den Tag zeigt dessen Uhrzeiten.
+const calendar = document.querySelector( '.dfk-calendar' );
+
+if ( calendar ) {
+	const months = Array.from( calendar.querySelectorAll( '.dfk-month' ) );
+	const dayButtons = Array.from( calendar.querySelectorAll( '.dfk-day' ) );
+	const dayLists = Array.from( document.querySelectorAll( '.dfk-slot-day' ) );
+
+	const showMonth = ( current ) => months.forEach( ( month, index ) => {
+		month.hidden = index !== current;
+	} );
+	const showDay = ( day ) => {
+		dayButtons.forEach( ( button ) => button.setAttribute( 'aria-pressed', String( button.dataset.day === day ) ) );
+		dayLists.forEach( ( list ) => {
+			list.hidden = list.dataset.day !== day;
+			if ( list.hidden ) {
+				// Kein unsichtbar ausgewählter Termin, wenn der Tag gewechselt wird
+				list.querySelectorAll( 'input' ).forEach( ( input ) => { input.checked = false; } );
+			}
+		} );
+	};
+
+	months.forEach( ( month, index ) => {
+		const previous = month.querySelector( '.dfk-month-prev' );
+		const next = month.querySelector( '.dfk-month-next' );
+		previous.disabled = index === 0;
+		next.disabled = index === months.length - 1;
+		previous.addEventListener( 'click', () => showMonth( index - 1 ) );
+		next.addEventListener( 'click', () => showMonth( index + 1 ) );
+	} );
+	dayButtons.forEach( ( button ) => button.addEventListener( 'click', () => showDay( button.dataset.day ) ) );
+
+	// Start: der schon gewählte Termin (nach einem Fehler), sonst der erste freie Tag
+	const chosen = document.querySelector( '.dfk-slot input:checked' )?.closest( '.dfk-slot-day' ).dataset.day ?? dayButtons[ 0 ]?.dataset.day;
+	showMonth( Math.max( 0, months.findIndex( ( month ) => month.querySelector( '[data-day="' + chosen + '"]' ) ) ) );
+	showDay( chosen );
+	calendar.hidden = false;
 }

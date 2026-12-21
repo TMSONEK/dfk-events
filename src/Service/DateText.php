@@ -32,8 +32,26 @@ class DateText {
 		return $text;
 	}
 
-	/** "14:20 – 16:00 Uhr" bzw. "ganztägig" */
+	/** Termin eines Coffeedates: "Dienstag, 12. Januar 2027, 10:00 – 10:15 Uhr" */
+	public static function slot( string $startsAt, int $minutes ): string {
+		return self::day( $startsAt ) . ', ' . self::slotTime( $startsAt, $minutes );
+	}
+
+	/** "10:00 – 10:15 Uhr" */
+	public static function slotTime( string $startsAt, int $minutes ): string {
+		return substr( $startsAt, 11, 5 ) . ' – ' . ( new \DateTimeImmutable( $startsAt ) )->modify( "+$minutes minutes" )->format( 'H:i' ) . ' Uhr';
+	}
+
+	/** "Dienstag, 12. Januar 2027" */
+	public static function day( string $dateTime ): string {
+		return self::weekday( $dateTime ) . ', ' . self::long( $dateTime );
+	}
+
+	/** "14:20 – 16:00 Uhr", "ganztägig" bzw. bei Coffeedates "15 Minuten je Termin" */
 	public static function timeRange( Event $event ): string {
+		if ( $event->isCoffeedate() ) {
+			return $event->slotMinutes . ' Minuten je Termin';
+		}
 		if ( $event->allDay ) {
 			return 'ganztägig';
 		}

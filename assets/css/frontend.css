@@ -686,3 +686,110 @@
 		display: none;
 	}
 }
+
+/* Terminauswahl beim Coffeedate */
+.dfk-calendar {
+	max-width: 360px;
+}
+
+.dfk-month-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 8px;
+}
+
+.dfk-month-grid {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 4px;
+	text-align: center;
+}
+
+.dfk-weekday {
+	font-size: 0.85rem;
+	font-weight: 700;
+}
+
+.dfk-day-empty,
+.dfk-events .dfk-calendar button {
+	min-width: 0;
+	height: 40px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: none;
+	color: #767676;
+	font-size: 1rem;
+	line-height: 40px;
+}
+
+.dfk-events .dfk-calendar .dfk-month-head button {
+	width: 40px;
+	color: var(--dfk-red);
+	font-size: 1.6rem;
+	cursor: pointer;
+}
+
+.dfk-events .dfk-calendar .dfk-month-head button:disabled {
+	visibility: hidden;
+}
+
+.dfk-events .dfk-calendar .dfk-day {
+	border: 1px solid var(--dfk-red);
+	background: #fff;
+	color: var(--dfk-red);
+	font-weight: 700;
+	line-height: 38px;
+	cursor: pointer;
+}
+
+.dfk-events .dfk-calendar .dfk-day:hover,
+.dfk-events .dfk-calendar .dfk-day[aria-pressed="true"] {
+	background: var(--dfk-red);
+	color: #fff;
+}
+
+.dfk-slot-day {
+	margin-top: 16px;
+}
+
+.dfk-slot-day p {
+	margin: 0 0 8px;
+}
+
+.dfk-slot-times {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.dfk-slot {
+	position: relative;
+	cursor: pointer;
+}
+
+.dfk-slot input {
+	position: absolute;
+	opacity: 0;
+}
+
+.dfk-slot span {
+	display: block;
+	padding: 8px 14px;
+	border: 1px solid var(--dfk-red);
+	border-radius: 4px;
+	background: #fff;
+	color: var(--dfk-red);
+}
+
+.dfk-slot input:checked + span {
+	background: var(--dfk-red);
+	color: #fff;
+}
+
+.dfk-slot input:focus-visible + span,
+.dfk-calendar button:focus-visible {
+	outline: 3px solid var(--dfk-black);
+	outline-offset: 2px;
+}

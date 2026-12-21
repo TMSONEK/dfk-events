@@ -32,16 +32,23 @@ class BookingService {
 	 * @param int     $userId        WordPress-Benutzer, 0 ohne Login
 	 * @param array   $bookingValues Zusatzfelder, die einmal je Buchung gelten
 	 * @param bool    $consent       datenschutzrechtliche Einwilligung (DRE) der anmeldenden Person
+	 * @param string  $slot          gewählter Termin "Y-m-d H:i:s", nur bei Coffeedates
 	 * @return array{ok: bool, waitlist: bool, errors: string[]}
 	 */
-	public function book( int $eventId, array $people, bool $bookerAttends, int $userId, array $bookingValues = array(), bool $consent = false ): array {
+	public function book( int $eventId, array $people, bool $bookerAttends, int $userId, array $bookingValues = array(), bool $consent = false, string $slot = '' ): array {
 		$event = $this->events->find( $eventId );
 		if ( ! $event ) {
 			return $this->failed( 'Die Veranstaltung wurde nicht gefunden.' );
 		}
 
+		if ( $event->isCoffeedate() ) {
+			$bookerAttends = true;
+		}
 		$people = array_map( array( $this, 'normalize' ), $people );
 		$errors = $this->checkPeople( $event, $people, $bookerAttends );
+		if ( $event->isCoffeedate() && ! in_array( $slot, $event->slots, true ) ) {
+			array_unshift( $errors, 'Bitte wählen Sie einen Termin.' );
+		}
 
 		// Zusatzfelder: je Person, die teilnimmt; Felder je Buchung stehen in der Zeile der anmeldenden Person.
 		foreach ( $people as $index => $person ) {
@@ -71,8 +78,8 @@ class BookingService {
 
 		try {
 			$result = Database::transaction(
-				function () use ( $eventId, $people, $bookerAttends, $userId ) {
-					return $this->store( $eventId, $people, $bookerAttends, $userId );
+				function () use ( $eventId, $people, $bookerAttends, $userId, $slot ) {
+					return $this->store( $eventId, $people, $bookerAttends, $userId, $slot );
 				}
 			);
 		} catch ( \RuntimeException $error ) {
@@ -81,7 +88,7 @@ class BookingService {
 		}
 
 		if ( $result['ok'] && ! $this->mail->sendBookingMail( $result['bookingId'] ) ) {
-			error_log( 'DFK Events: Bestätigungsmail für Buchung ' . $result['bookingId'] . ' nicht versandt.' );
+			error_log( 'DFK Events: Mail zu Buchung ' . $result['bookingId'] . ' nicht versandt.' );
 		}
 		unset( $result['bookingId'] );
 		return $result;
@@ -130,7 +137,7 @@ class BookingService {
 	}
 
 	/** Läuft in der Transaktion: Veranstaltung sperren, Plätze zählen, speichern. */
-	private function store( int $eventId, array $people, bool $bookerAttends, int $userId ): array {
+	private function store( int $eventId, array $people, bool $bookerAttends, int $userId, string $slot ): array {
 		$event = $this->events->findForUpdate( $eventId );
 		if ( ! $event ) {
 			return $this->failed( 'Die Veranstaltung wurde nicht gefunden.' );
@@ -140,7 +147,7 @@ class BookingService {
 		$state  = $this->eventService->registrationState( $event, $booked, Database::now() );
 		if ( RegistrationState::Open !== $state && RegistrationState::Waitlist !== $state ) {
 			$messages = array(
-				RegistrationState::Full->value      => 'Die Veranstaltung ist leider ausgebucht.',
+				RegistrationState::Full->value      => $event->isCoffeedate() ? 'Es sind leider keine Termine mehr frei.' : 'Die Veranstaltung ist leider ausgebucht.',
 				RegistrationState::Closed->value    => 'Die Anmeldung ist bereits geschlossen.',
 				RegistrationState::Cancelled->value => 'Die Veranstaltung ist abgesagt.',
 			);
@@ -149,6 +156,10 @@ class BookingService {
 
 		if ( ! $event->allowMultipleBookings && $this->registrations->hasBooking( $eventId, $people[0]['email'] ) ) {
 			return $this->failed( 'Mit dieser E-Mail-Adresse liegt bereits eine Anmeldung vor. Für Änderungen wenden Sie sich bitte an das Einladungsmanagement des DFK unter einladungsmanagement@dfk.eu.' );
+		}
+
+		if ( $event->isCoffeedate() && ! in_array( $slot, $this->eventService->freeSlots( $event, Database::now() ), true ) ) {
+			return $this->failed( 'Dieser Termin ist leider nicht mehr frei. Bitte wählen Sie einen anderen.' );
 		}
 
 		// Passt die Buchung nicht vollständig in die freien Plätze, kommt sie ganz auf die Warteliste (ADR 0008).
@@ -181,6 +192,7 @@ class BookingService {
 				status: $status,
 				waitlist: ! $fits,
 				extraValues: $person['extra'],
+				slotStartsAt: $event->isCoffeedate() ? $slot : null,
 			);
 		}
 

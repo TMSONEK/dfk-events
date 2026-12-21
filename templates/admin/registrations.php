@@ -13,6 +13,7 @@ use DFK\Events\Controller\RegistrationAdminController;
 use DFK\Events\Model\Registration;
 use DFK\Events\Plugin;
 use DFK\Events\Service\BookingService;
+use DFK\Events\Service\DateText;
 use DFK\Events\Service\ExtraFields;
 
 defined( 'ABSPATH' ) || exit;
@@ -53,7 +54,11 @@ defined( 'ABSPATH' ) || exit;
 				<input type="hidden" name="action" value="<?php echo esc_attr( $action ); ?>">
 				<input type="hidden" name="event" value="<?php echo esc_attr( (string) $event->postId ); ?>">
 				<?php wp_nonce_field( $action ); ?>
-				<p><label><input type="checkbox" name="notify" checked> Anmeldende Person bei Stornierung und Nachrücken per Mail benachrichtigen</label></p>
+				<?php if ( $event->isCoffeedate() ) : ?>
+					<p>Bei Coffeedates verschickt das Plugin keine Mails an die buchende Person, auch nicht bei einer Stornierung.</p>
+				<?php else : ?>
+					<p><label><input type="checkbox" name="notify" checked> Anmeldende Person bei Stornierung und Nachrücken per Mail benachrichtigen</label></p>
+				<?php endif; ?>
 
 				<table class="widefat dfk-booking-table">
 					<thead>
@@ -63,6 +68,9 @@ defined( 'ABSPATH' ) || exit;
 							<th>E-Mail</th>
 							<th>Art</th>
 							<th>Status</th>
+							<?php if ( $event->isCoffeedate() ) : ?>
+								<th>Termin</th>
+							<?php endif; ?>
 							<?php foreach ( $view['fields'] as $field ) : ?>
 								<th><?php echo esc_html( $field['label'] . ( $field['hidden'] ? ' (ausgeblendet)' : '' ) ); ?></th>
 							<?php endforeach; ?>
@@ -95,6 +103,9 @@ defined( 'ABSPATH' ) || exit;
 									<td><a href="mailto:<?php echo esc_attr( $person->email ); ?>"><?php echo esc_html( $person->email ); ?></a></td>
 									<td><?php echo esc_html( $person->typeLabel() ); ?></td>
 									<td><?php echo esc_html( $person->statusLabel() ); ?></td>
+									<?php if ( $event->isCoffeedate() ) : ?>
+										<td><?php echo esc_html( DateText::slot( (string) $person->slotStartsAt, $event->slotMinutes ) ); ?></td>
+									<?php endif; ?>
 									<?php foreach ( $view['fields'] as $field ) : ?>
 										<td><?php echo nl2br( esc_html( ExtraFields::display( $field, (string) ( $person->extraValues[ $field['key'] ] ?? '' ) ) ) ); ?></td>
 									<?php endforeach; ?>

@@ -1,6 +1,6 @@
 # DFK Events – Coffeedates (Sonderformat)
 
-Stand: 21.12.2026 · Status: Anforderungen geklärt, Umsetzungsvorschlag und Schemaänderung **noch nicht freigegeben**.
+Stand: 21.12.2026 · Status: umgesetzt (Migration 8), Abnahme auf der Testseite offen.
 
 ## Heutiger Ablauf
 
@@ -19,12 +19,15 @@ Gebucht wird über Calendly (eingebunden mit DFK-Logo, 15 Minuten je Termin). DF
 - Der **Name des Anwalts ist nicht sichtbar**.
 - Angaben im heutigen Formular: Name (Pflicht), E-Mail (Pflicht), „Aus welcher Stadt/Region kommen Sie?“ (freiwillig), Nachricht vorab (freiwillig).
 
-## Umsetzungsvorschlag
+- Die **DRE ist Pflicht**, wie bei Veranstaltungen.
+- Zur selben Uhrzeit gibt es **keine zwei Termine**. Termine dürfen sich auch nicht überschneiden.
+
+## Umsetzung
 
 - **Backend:** Schalter „Coffeedate“ an der Veranstaltung. Dazu die Dauer je Termin in Minuten und eine Liste von Terminen (Datum, Uhrzeit). Veranstaltungsart, Beginn, Ende und Teilnehmerzahl ergeben sich daraus. Ort, Warteliste und Begleitpersonen entfallen.
-- **Auswahl:** eigener kleiner Monatskalender ohne Bibliothek. Tage mit freien Terminen sind hervorgehoben, ein Klick zeigt die Uhrzeiten. Ohne JavaScript und auf schmalen Bildschirmen erscheint eine Liste nach Tagen. Gebuchte und vergangene Termine werden nicht angeboten.
-- **Formular:** wie bei Veranstaltungen, ohne weitere Personen. Stadt/Region und Nachricht werden als vorhandene Zusatzfelder angelegt.
-- **Mail:** eine neue Mail an essen@dfk.eu mit Termin und Angaben. Die Adresse steht in `dfk_settings`. Nach der Buchung zeigt die Website den Termin und den Hinweis, dass eine Einladung per Mail folgt.
+- **Auswahl:** eigener kleiner Monatskalender ohne Bibliothek. Tage mit freien Terminen sind hervorgehoben, ein Klick zeigt die Uhrzeiten. Der Kalender passt auch auf das Handy; ohne JavaScript erscheint eine Liste nach Tagen. Gebuchte und vergangene Termine werden nicht angeboten.
+- **Formular:** wie bei Veranstaltungen, ohne weitere Personen. Stadt/Region und „Was interessiert Sie besonders?“ legt das Plugin beim ersten Speichern als Zusatzfelder an, sie lassen sich im Backend ändern.
+- **Mail:** eine Mail an essen@dfk.eu mit Termin und Angaben, „Antworten“ geht an die buchende Person. Adresse und Text stehen in `dfk_settings` (`coffeedate_mail_to`, `mail_coffeedate_subject`, `mail_coffeedate_body`). Auch bei einer Stornierung geht keine Mail an die buchende Person. Nach der Buchung zeigt die Website den Termin und den Hinweis, dass eine Einladung per Mail folgt.
 - **Sicherheit gegen Doppelbuchung:** Der Termin wird in derselben gesperrten Transaktion geprüft wie heute die freien Plätze.
 - **Unverändert nutzbar:** Anmeldeliste, Stornierung (der Termin wird wieder frei), MV-Views, Löschung nach 30 Tagen. Die Frist zählt ab dem letzten Termin.
 
@@ -38,7 +41,4 @@ Gebucht wird über Calendly (eingebunden mit DFK-Logo, 15 Minuten je Termin). DF
 
 Dazu eine zusätzliche Spalte `Termin` in der View `dfk_mv_anmeldungen_v1`. Bestehende Spalten bleiben unverändert.
 
-## Noch offen
-
-1. Soll die DRE (Einwilligung in weitere Informationen) auch beim Coffeedate Pflicht sein? Das heutige Formular fragt sie nicht ab.
-2. Kann es zur selben Uhrzeit mehrere Termine geben, weil mehrere Anwälte Zeit haben? Der Vorschlag geht von einem Termin je Uhrzeit aus.
+Mit vorhandenen Anmeldungen lässt sich „Coffeedate“ nicht mehr ein- oder ausschalten. Gebuchte Termine lassen sich erst nach der Stornierung entfernen.

@@ -118,6 +118,8 @@ class EventRepository {
 			showSeats: (bool) $row['show_seats'],
 			showMediaNotice: (bool) $row['show_media_notice'],
 			extraFields: json_decode( (string) $row['extra_fields'], true ) ?: array(),
+			slotMinutes: null === $row['slot_minutes'] ? null : (int) $row['slot_minutes'],
+			slots: json_decode( (string) $row['slots'], true ) ?: array(),
 		);
 	}
 
@@ -143,6 +145,8 @@ class EventRepository {
 			'show_seats'              => (int) $event->showSeats,
 			'show_media_notice'       => (int) $event->showMediaNotice,
 			'extra_fields'            => $event->extraFields ? wp_json_encode( $event->extraFields, JSON_UNESCAPED_UNICODE ) : null,
+			'slot_minutes'            => $event->slotMinutes,
+			'slots'                   => $event->slots ? wp_json_encode( $event->slots ) : null,
 			'updated_at'              => Database::now(),
 		);
 

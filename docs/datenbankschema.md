@@ -57,6 +57,8 @@ Taxonomie dfk_unit                    Veranstalter (aus MV T_Veranstalter)
 | `show_seats` | TINYINT(1) NOT NULL DEFAULT 1 | freie Plätze öffentlich anzeigen (Detailseite, App); Migration 7, freigegeben 20.12.2026 |
 | `show_media_notice` | TINYINT(1) NOT NULL DEFAULT 1 | zentralen Foto-/Film-Hinweis anzeigen |
 | `extra_fields` | JSON NULL | Definition der Zusatzfelder (siehe 3.3) |
+| `slot_minutes` | SMALLINT UNSIGNED NULL | Coffeedate: Dauer je Termin, NULL = normale Veranstaltung; Migration 8, freigegeben 21.12.2026 |
+| `slots` | JSON NULL | Coffeedate: Terminbeginne, aufsteigend; Migration 8 |
 | `purged_at` | DATETIME NULL | Zeitpunkt der Bereinigung |
 | `created_at`, `updated_at` | DATETIME NOT NULL | |
 
@@ -95,6 +97,7 @@ Orte werden wiederverwendet; die Koordinaten liegen damit an genau einer Stelle.
 | `status` | VARCHAR(20) NOT NULL DEFAULT 'active' | `active`, `cancelled`, `not_attending` (Anmelder kommt selbst nicht) |
 | `waitlist` | TINYINT(1) NOT NULL DEFAULT 0 | **Wartelisten-Flag** (ADR 0008) |
 | `extra_values` | JSON NULL | Werte der Zusatzfelder; sensible Werte verschlüsselt |
+| `slot_starts_at` | DATETIME NULL | gebuchter Termin eines Coffeedates; Migration 8 |
 | `mv_member_no` | INT UNSIGNED NULL | **von der MV geschrieben**: zugeordnete Mitgliedsnummer (ADR 0009) |
 | `mv_status` | VARCHAR(30) NULL | **von der MV geschrieben**: geprüfter Status, z. B. `Mitglied`, `Interessent` |
 | `mv_updated_at` | DATETIME NULL | **von der MV geschrieben**: Zeitpunkt der letzten Rückmeldung |
@@ -213,6 +216,7 @@ Die MV liest nur diese Views. Sie bilden die künftigen MV-Tabellen `T_Veranstal
 | `Zusatzangaben` | `extra_values` als JSON, ohne `_dre`, **ohne** sensible Felder |
 | `Anmeldedatum` | `created_at` |
 | `LastUpdate` | `updated_at` |
+| `Termin` | `slot_starts_at`, nur bei Coffeedates (Migration 8) |
 
 ### Rückschreiben durch die MV (ADR 0009)
 

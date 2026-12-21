@@ -91,8 +91,8 @@ class RestController {
 		$venue = EventFormat::Online === $event->format ? null : $this->venues->find( (int) $event->venueId );
 
 		$seatsLeft = null; // null = unbegrenzt oder nicht öffentlich (seats_visible)
-		if ( null !== $event->capacity && $event->showSeats ) {
-			$seatsLeft = max( 0, $event->capacity - $booked );
+		if ( $event->showSeats ) {
+			$seatsLeft = $this->service->seatsLeft( $event, $booked, Database::now() );
 		}
 
 		return array(

@@ -28,7 +28,15 @@ class Event {
 		public readonly bool $showMediaNotice = true,
 		/** Zusatzfelder, je Feld: key, label, type, scope, required, options, hidden (siehe ExtraFields) */
 		public readonly array $extraFields = array(),
+		public readonly ?int $slotMinutes = null, // Dauer je Termin; null = kein Coffeedate
+		/** @var string[] Terminbeginne eines Coffeedates, aufsteigend, "Y-m-d H:i:s" */
+		public readonly array $slots = array(),
 	) {}
+
+	/** Coffeedate: einzelne Termine für je eine Person statt eines gemeinsamen Beginns (docs/coffeedates.md). */
+	public function isCoffeedate(): bool {
+		return null !== $this->slotMinutes;
+	}
 
 	/** Zusatzfelder, die im Formular erscheinen (ohne ausgeblendete). */
 	public function visibleFields( string $scope ): array {

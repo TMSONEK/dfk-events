@@ -263,7 +263,7 @@ class FrontendController {
 				'format'      => EventFormat::Onsite !== $event->format ? $event->format->label() : '',
 				'status'      => $this->statusLabel( $event ),
 				'excerpt'     => wp_trim_words( get_the_excerpt( $event->postId ), 30, ' …' ),
-				'buttonLabel' => $state->buttonLabel(),
+				'buttonLabel' => $event->isCoffeedate() && RegistrationState::Open === $state ? 'Termin buchen' : $state->buttonLabel(),
 			);
 		}
 
@@ -313,6 +313,9 @@ class FrontendController {
 		if ( ! $event->allDay ) {
 			$time = $start->format( 'H:i' ) . ' - ' . $end->format( 'H:i' );
 		}
+		if ( $event->isCoffeedate() ) {
+			$time = DateText::timeRange( $event );
+		}
 
 		$closes = '';
 		if ( $event->registrationEnabled && $event->registrationClosesAt ) {
@@ -348,13 +351,14 @@ class FrontendController {
 			'shareLinkedin' => 'https://www.linkedin.com/sharing/share-offsite/?url=' . rawurlencode( $url ),
 			'shareFacebook' => 'https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode( $url ),
 			'shareWhatsapp' => 'https://wa.me/?text=' . rawurlencode( $title . ' ' . $url ),
-			'googleUrl'     => $this->googleCalendarUrl( $event, $title, $url, $venue ),
-			'icsUrl'        => add_query_arg( 'ical', '1', $url ),
+			// Beim Coffeedate zählt der gebuchte Termin, der Zeitraum aller Termine hilft im Kalender nicht.
+			'googleUrl'     => $event->isCoffeedate() ? '' : $this->googleCalendarUrl( $event, $title, $url, $venue ),
+			'icsUrl'        => $event->isCoffeedate() ? '' : add_query_arg( 'ical', '1', $url ),
 			'unitName'      => $unit['name'] ?? '',
 			'unitEmail'     => ( $unit['email'] ?? '' ) ?: $this->settings->get( 'contact_email' ),
 			'closes'        => $closes,
 			'availability'  => $this->availabilityText( $event, $state, $booked ),
-			'form'          => $this->booking->formView( $event, $state ),
+			'form'          => $this->booking->formView( $event, $state, $this->service->freeSlots( $event, Database::now() ) ),
 			'mediaNotice'   => $mediaNotice,
 			'address'       => $mapQuery ? $this->locationLines( $event, $venue ) : array(),
 			'directions'    => $venue ? $venue->directions : '',
@@ -371,12 +375,15 @@ class FrontendController {
 				if ( null === $event->capacity || ! $event->showSeats ) {
 					return 'Anmeldung möglich.';
 				}
-				$left = $event->capacity - $booked;
+				$left = $this->service->seatsLeft( $event, $booked, Database::now() );
+				if ( $event->isCoffeedate() ) {
+					return 1 === $left ? 'Noch 1 Termin frei.' : "Noch $left Termine frei.";
+				}
 				return 1 === $left ? 'Noch 1 Platz frei.' : "Noch $left Plätze frei.";
 			case RegistrationState::Waitlist:
 				return 'Ausgebucht – Anmeldung auf die Warteliste möglich.';
 			case RegistrationState::Full:
-				return 'Ausgebucht.';
+				return $event->isCoffeedate() ? 'Zurzeit sind keine Termine frei.' : 'Ausgebucht.';
 			case RegistrationState::Closed:
 				return 'Die Anmeldung ist geschlossen.';
 			case RegistrationState::Cancelled:
@@ -393,6 +400,10 @@ class FrontendController {
 		$end      = new \DateTimeImmutable( $event->endsAt );
 		$withYear = $start->format( 'Y' ) !== ( new \DateTimeImmutable( Database::now() ) )->format( 'Y' );
 		$date     = $this->longDate( $start, $withYear );
+		if ( $event->isCoffeedate() ) {
+			$last = $this->longDate( $end, $withYear );
+			return $date === $last ? 'Termine am ' . $date : 'Termine vom ' . $date . ' bis ' . $last;
+		}
 
 		if ( $start->format( 'Y-m-d' ) !== $end->format( 'Y-m-d' ) ) {
 			if ( $event->allDay ) {

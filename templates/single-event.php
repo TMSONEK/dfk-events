@@ -109,8 +109,10 @@ the_post(); // für the_content()
 	<aside class="dfk-side">
 		<div class="dfk-panel">
 			<?php echo $view['image']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML von WordPress ?>
+			<?php if ( $view['icsUrl'] ) : ?>
 			<a class="dfk-button" href="<?php echo esc_url( $view['googleUrl'] ); ?>" target="_blank" rel="noopener">+ Google Calendar</a>
 			<a class="dfk-button" href="<?php echo esc_url( $view['icsUrl'] ); ?>">+ iCal Export</a>
+			<?php endif; ?>
 		</div>
 		<?php if ( $view['unitName'] ) : ?>
 			<div class="dfk-panel">

@@ -26,7 +26,7 @@ Stand: 17.12.2026 · Status: **Freigegeben (Captain, 17.12.2026)** · Ziel: prod
 | Reduzierte Anmeldeseite für die App | Anmeldung nur über die Website |
 | App-Schlüssel, Anfragebegrenzung und Abschalter am Lese-Endpunkt | es bleiben: nur lesen, nur Veröffentlichtes, keine Personendaten, feste Felder, 5 Minuten Zwischenspeicher |
 | Rückschreiben durch die MV (ADR 0009) | Spalten sind angelegt, Rechte werden vergeben, wenn die MV so weit ist |
-| **Coffeedates** (Wunsch vom 20.12.2026): Interessenten buchen ein Gespräch mit einem DFK-Anwalt; der DFK gibt Zeitfenster vor, ausgewählt wird über einen kleinen Kalender | Anforderungen und offene Fragen in [coffeedates.md](coffeedates.md) |
+| **Coffeedates** (Wunsch vom 20.12.2026): Interessenten buchen ein Gespräch mit einem DFK-Anwalt; der DFK gibt Zeitfenster vor, ausgewählt wird über einen kleinen Kalender | vorgezogen und am 21.12.2026 umgesetzt, siehe [coffeedates.md](coffeedates.md) |
 
 Shortcodes für Elementor waren schon für Schritt 2 vorgesehen.
 

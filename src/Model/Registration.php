@@ -28,6 +28,7 @@ class Registration {
 		public readonly bool $waitlist = false,
 		public readonly array $extraValues = array(), // Schlüssel des Zusatzfelds => Wert
 		public readonly string $createdAt = '',
+		public readonly ?string $slotStartsAt = null, // gebuchter Termin eines Coffeedates
 	) {}
 
 	public function statusLabel(): string {

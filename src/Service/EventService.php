@@ -15,6 +15,15 @@ use DFK\Events\Repository\VenueRepository;
  */
 class EventService {
 
+	private const MAX_SLOTS        = 200;
+	private const MAX_SLOT_MINUTES = 480;
+
+	/** Felder, die ein neues Coffeedate mitbekommt (wie im bisherigen Calendly-Formular); im Backend änderbar */
+	private const COFFEEDATE_FIELDS = array(
+		array( 'label' => 'Aus welcher Stadt/Region kommen Sie?', 'type' => 'text', 'scope' => 'attendee' ),
+		array( 'label' => 'Was interessiert Sie besonders?', 'type' => 'textarea', 'scope' => 'attendee' ),
+	);
+
 	public function __construct(
 		private EventRepository $events,
 		private VenueRepository $venues,
@@ -29,6 +38,19 @@ class EventService {
 	 */
 	public function validate( int $postId, array $input ): array {
 		$errors = array();
+
+		$stored = $this->events->find( $postId );
+		if ( $stored && $stored->isCoffeedate() !== ! empty( $input['coffeedate'] ) && $this->registrations->existFor( $postId ) ) {
+			return array( 'Es gibt schon Anmeldungen, daher lässt sich „Coffeedate“ nicht mehr ein- oder ausschalten.' );
+		}
+		if ( ! empty( $input['coffeedate'] ) ) {
+			$errors = $this->checkSlots( $postId, $input );
+			if ( $errors ) {
+				return array_merge( $errors, $this->extraFields( $postId, $input )['errors'] );
+			}
+			$input = $this->applySlots( $input );
+		}
+
 		$format = EventFormat::tryFrom( $input['format'] );
 
 		if ( ! $format ) {
@@ -90,6 +112,11 @@ class EventService {
 
 	/** Speichert zuvor mit validate() geprüfte Eingaben. Liefert false bei einem Datenbankfehler. */
 	public function save( int $postId, array $input ): bool {
+		$isCoffeedate = ! empty( $input['coffeedate'] );
+		if ( $isCoffeedate ) {
+			$input = $this->applySlots( $input );
+		}
+
 		$format = EventFormat::from( $input['format'] );
 		$start  = $this->toDateTime( $input['starts_at'] );
 		$end    = $this->toDateTime( $input['ends_at'] );
@@ -131,6 +158,8 @@ class EventService {
 				showSeats: $input['show_seats'],
 				showMediaNotice: $input['show_media_notice'],
 				extraFields: $this->extraFields( $postId, $input )['fields'],
+				slotMinutes: $isCoffeedate ? (int) $input['slot_minutes'] : null,
+				slots: $isCoffeedate ? $this->slots( $input ) : array(),
 			)
 		);
 		if ( $saved ) {
@@ -184,8 +213,11 @@ class EventService {
 		if ( ! $event->registrationEnabled ) {
 			return RegistrationState::None;
 		}
-		if ( $now >= ( $event->registrationClosesAt ?? $event->startsAt ) ) {
+		if ( $now >= ( $event->registrationClosesAt ?? ( $event->isCoffeedate() ? $event->slots[ count( $event->slots ) - 1 ] : $event->startsAt ) ) ) {
 			return RegistrationState::Closed;
+		}
+		if ( $event->isCoffeedate() ) {
+			return $this->freeSlots( $event, $now ) ? RegistrationState::Open : RegistrationState::Full;
 		}
 		if ( null === $event->capacity || $booked < $event->capacity ) {
 			return RegistrationState::Open;
@@ -196,6 +228,85 @@ class EventService {
 		return RegistrationState::Full;
 	}
 
+	/** Freie Plätze bzw. Termine, null = unbegrenzt. */
+	public function seatsLeft( Event $event, int $booked, string $now ): ?int {
+		if ( $event->isCoffeedate() ) {
+			return count( $this->freeSlots( $event, $now ) );
+		}
+		return null === $event->capacity ? null : max( 0, $event->capacity - $booked );
+	}
+
+	/** @return string[] Termine eines Coffeedates, die noch nicht begonnen haben und nicht gebucht sind */
+	public function freeSlots( Event $event, string $now ): array {
+		if ( ! $event->isCoffeedate() ) {
+			return array();
+		}
+		$future = array_filter( $event->slots, fn( string $slot ) => $slot > $now );
+		return array_values( array_diff( $future, $this->registrations->bookedSlots( $event->postId ) ) );
+	}
+
+	/** @return string[] Terminbeginne aus der Metabox, aufsteigend; leere und ungültige Zeilen fallen weg */
+	private function slots( array $input ): array {
+		$slots = array_values( array_filter( array_map( array( $this, 'toDateTime' ), $input['slots'] ?? array() ) ) );
+		sort( $slots );
+		return $slots;
+	}
+
+	/** @return string[] Fehler in Dauer und Terminliste */
+	private function checkSlots( int $postId, array $input ): array {
+		if ( ! $this->isPositiveNumber( $input['slot_minutes'] ) || (int) $input['slot_minutes'] > self::MAX_SLOT_MINUTES ) {
+			return array( 'Die Dauer je Termin muss zwischen 1 und ' . self::MAX_SLOT_MINUTES . ' Minuten liegen.' );
+		}
+		$minutes = (int) $input['slot_minutes'];
+		$entered = array_filter( $input['slots'] ?? array(), 'strlen' );
+		$slots   = $this->slots( $input );
+		if ( count( $entered ) !== count( $slots ) ) {
+			return array( 'Mindestens ein Termin ist kein gültiger Zeitpunkt.' );
+		}
+		if ( ! $slots ) {
+			return array( 'Bitte mindestens einen Termin angeben.' );
+		}
+		if ( count( $slots ) > self::MAX_SLOTS ) {
+			return array( 'Höchstens ' . self::MAX_SLOTS . ' Termine je Coffeedate.' );
+		}
+
+		$errors = array();
+		foreach ( $slots as $index => $slot ) {
+			$previous = $slots[ $index - 1 ] ?? null;
+			if ( $previous && $slot < $this->slotEnd( $previous, $minutes ) ) {
+				$errors[] = 'Diese Termine überschneiden sich: ' . DateText::slot( $previous, $minutes ) . ' und ' . DateText::slot( $slot, $minutes ) . '.';
+			}
+		}
+		foreach ( array_diff( $this->registrations->bookedSlots( $postId ), $slots ) as $missing ) {
+			$errors[] = 'Der Termin ' . DateText::slot( $missing, $minutes ) . ' ist gebucht. Bitte zuerst die Anmeldung stornieren.';
+		}
+		return $errors;
+	}
+
+	/** Ein Coffeedate ist online und für je eine Person; Beginn, Ende und Teilnehmerzahl folgen aus den Terminen. */
+	private function applySlots( array $input ): array {
+		$slots   = $this->slots( $input );
+		$toField = fn( string $dateTime ) => str_replace( ' ', 'T', substr( $dateTime, 0, 16 ) );
+		return array_merge(
+			$input,
+			array(
+				'starts_at'               => $toField( $slots[0] ),
+				'ends_at'                 => $toField( $this->slotEnd( end( $slots ), (int) $input['slot_minutes'] ) ),
+				'all_day'                 => false,
+				'format'                  => EventFormat::Online->value,
+				'capacity'                => (string) count( $slots ),
+				'max_per_booking'         => '1',
+				'allow_multiple_bookings' => false,
+				'waitlist_enabled'        => false,
+				'show_media_notice'       => false,
+			)
+		);
+	}
+
+	private function slotEnd( string $slot, int $minutes ): string {
+		return ( new \DateTimeImmutable( $slot ) )->modify( "+$minutes minutes" )->format( 'Y-m-d H:i:s' );
+	}
+
 	/**
 	 * Zusatzfelder aus der Metabox, ergänzt um die Felder einer anderen Veranstaltung, falls gewählt.
 	 * Sobald es Anmeldungen gibt, sind Schlüssel und Typ fest (ExtraFields::fromRows).
@@ -203,8 +314,13 @@ class EventService {
 	 * @return array{fields: array, errors: string[]}
 	 */
 	private function extraFields( int $postId, array $input ): array {
-		$stored = $this->events->find( $postId )?->extraFields ?? array();
+		$event  = $this->events->find( $postId );
+		$stored = $event?->extraFields ?? array();
 		$result = ExtraFields::fromRows( $input['extra_fields'] ?? array(), $stored, $this->registrations->existFor( $postId ) );
+
+		if ( ! empty( $input['coffeedate'] ) && ! $event?->isCoffeedate() && ! $result['fields'] && ! $result['errors'] ) {
+			$result = ExtraFields::fromRows( self::COFFEEDATE_FIELDS, array(), false );
+		}
 
 		$source = $this->events->find( (int) ( $input['copy_fields_from'] ?? 0 ) );
 		if ( $source && $source->postId !== $postId ) {

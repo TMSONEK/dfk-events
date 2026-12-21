@@ -8,6 +8,8 @@ use DFK\Events\Model\RegistrationState;
 use DFK\Events\Plugin;
 use DFK\Events\Repository\SettingsRepository;
 use DFK\Events\Service\BookingService;
+use DFK\Events\Service\DateText;
+use DFK\Events\Service\SlotCalendar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -60,22 +62,31 @@ class BookingController {
 			}
 		}
 
-		$result = $this->bookings->book( $eventId, $people, $this->input['attends'], get_current_user_id(), $this->input['extra'], $this->input['consent'] );
+		$result = $this->bookings->book( $eventId, $people, $this->input['attends'], get_current_user_id(), $this->input['extra'], $this->input['consent'], $this->input['slot'] );
 		if ( ! $result['ok'] ) {
 			$this->errors = $result['errors'];
 			return;
 		}
 
-		$state = $result['waitlist'] ? 'warteliste' : 'bestaetigt';
-		wp_safe_redirect( add_query_arg( 'anmeldung', $state, get_permalink( $eventId ) ) . '#anmeldung', 303 );
+		$args = array( 'anmeldung' => $result['waitlist'] ? 'warteliste' : 'bestaetigt' );
+		if ( $this->input['slot'] ) {
+			$args['termin'] = preg_replace( '/\D/', '', $this->input['slot'] );
+		}
+		wp_safe_redirect( add_query_arg( $args, get_permalink( $eventId ) ) . '#anmeldung', 303 );
 		exit;
 	}
 
-	/** Werte für das Formular auf der Detailseite. */
-	public function formView( Event $event, RegistrationState $state ): array {
+	/**
+	 * Werte für das Formular auf der Detailseite.
+	 *
+	 * @param string[] $freeSlots freie Termine, nur bei Coffeedates
+	 */
+	public function formView( Event $event, RegistrationState $state, array $freeSlots ): array {
 		$done    = sanitize_key( $_GET['anmeldung'] ?? '' );
 		$success = '';
-		if ( 'bestaetigt' === $done ) {
+		if ( 'bestaetigt' === $done && $event->isCoffeedate() ) {
+			$success = 'Vielen Dank! ' . $this->bookedSlotText( $event ) . 'Sie erhalten von uns eine persönliche Einladung per E-Mail mit dem Link zum Coffeedate.';
+		} elseif ( 'bestaetigt' === $done ) {
 			$success = 'Vielen Dank! Ihre Anmeldung ist eingegangen. Sie erhalten eine Bestätigung per E-Mail.';
 		} elseif ( 'warteliste' === $done ) {
 			$success = 'Vielen Dank! Ihre Anmeldung steht auf der Warteliste. Sie erhalten eine Nachricht per E-Mail.';
@@ -89,14 +100,16 @@ class BookingController {
 			$types[ Registration::TYPE_NON_MEMBER ] = 'Nichtmitglied';
 		}
 
-		$input = $this->input ?? $this->prefill( $event->maxPerBooking );
+		$input = $this->input ?? $this->prefill( $event->isCoffeedate() ? 0 : $event->maxPerBooking );
 		$time  = (string) time();
 
 		return array(
 			'show'         => RegistrationState::Open === $state || RegistrationState::Waitlist === $state,
 			'success'      => $success,
 			'waitlistNote' => RegistrationState::Waitlist === $state ? 'Die Veranstaltung ist ausgebucht. Ihre Anmeldung kommt auf die Warteliste.' : '',
-			'submitLabel'  => RegistrationState::Waitlist === $state ? 'Auf die Warteliste setzen' : 'Verbindlich anmelden',
+			'title'        => $event->isCoffeedate() ? 'Termin buchen' : 'Anmeldung',
+			'submitLabel'  => RegistrationState::Waitlist === $state ? 'Auf die Warteliste setzen' : ( $event->isCoffeedate() ? 'Termin buchen' : 'Verbindlich anmelden' ),
+			'calendar'     => $event->isCoffeedate() ? SlotCalendar::build( $freeSlots, $event->slotMinutes ) : null,
 			'errors'       => $this->errors,
 			'input'        => $input,
 			'types'        => $types,
@@ -107,6 +120,17 @@ class BookingController {
 			'token'        => $time . '|' . wp_hash( 'dfk_booking|' . $time ),
 			'privacyUrl'   => get_privacy_policy_url(),
 		);
+	}
+
+	/** Gebuchter Termin aus der Weiterleitung; angezeigt wird nur ein Termin, den es wirklich gibt. */
+	private function bookedSlotText( Event $event ): string {
+		$digits = preg_replace( '/\D/', '', (string) wp_unslash( $_GET['termin'] ?? '' ) );
+		foreach ( $event->slots as $slot ) {
+			if ( preg_replace( '/\D/', '', $slot ) === $digits ) {
+				return 'Ihr Termin: ' . DateText::slot( $slot, $event->slotMinutes ) . '. ';
+			}
+		}
+		return '';
 	}
 
 	/** Honeypot, Mindestzeit seit dem Laden des Formulars und Begrenzung je IP-Adresse. */
@@ -143,6 +167,7 @@ class BookingController {
 			'guests'  => $guests,
 			'extra'   => $this->readExtra( $raw['extra'] ?? array() ),
 			'consent' => isset( $raw['consent'] ),
+			'slot'    => is_string( $raw['slot'] ?? null ) ? sanitize_text_field( $raw['slot'] ) : '',
 		);
 	}
 
@@ -190,6 +215,7 @@ class BookingController {
 			'guests'  => array_fill( 0, $maxPersons, $empty ),
 			'extra'   => array(),
 			'consent' => false,
+			'slot'    => '',
 		);
 	}
 }

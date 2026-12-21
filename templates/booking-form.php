@@ -65,7 +65,7 @@ $dfk_person = function ( string $name, array $person, array $types, bool $isBook
 
 <?php if ( $form['show'] ) : ?>
 	<form class="dfk-booking" method="post" action="#anmeldung" data-max="<?php echo esc_attr( (string) $form['maxPersons'] ); ?>" novalidate>
-		<h3>Anmeldung</h3>
+		<h3><?php echo esc_html( $form['title'] ); ?></h3>
 
 		<?php if ( $form['waitlistNote'] ) : ?>
 			<p class="dfk-message"><?php echo esc_html( $form['waitlistNote'] ); ?></p>
@@ -82,10 +82,18 @@ $dfk_person = function ( string $name, array $person, array $types, bool $isBook
 			</div>
 		<?php endif; ?>
 
+		<?php
+		if ( $form['calendar'] ) {
+			require __DIR__ . '/parts/slot-calendar.php';
+		}
+		?>
+
 		<fieldset>
 			<legend>Ihre Angaben</legend>
 			<?php $dfk_person( 'dfk_booking[booker]', $form['input']['booker'], $form['types'], true ); ?>
-			<label class="dfk-check"><input type="checkbox" name="dfk_booking[attends]" <?php checked( $form['input']['attends'] ); ?>> Ich nehme selbst teil</label>
+			<?php if ( ! $form['calendar'] ) : ?>
+				<label class="dfk-check"><input type="checkbox" name="dfk_booking[attends]" <?php checked( $form['input']['attends'] ); ?>> Ich nehme selbst teil</label>
+			<?php endif; ?>
 			<?php if ( $form['bookingFields'] ) : ?>
 				<div class="dfk-fields dfk-booking-fields">
 					<?php foreach ( $form['bookingFields'] as $field ) : ?>

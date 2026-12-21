@@ -83,7 +83,7 @@ class RegistrationAdminController {
 				'closes'   => $event->registrationClosesAt ? ( new \DateTimeImmutable( $event->registrationClosesAt ) )->format( 'd.m.Y' ) : '',
 				'booked'   => $seats,
 				'capacity' => $event->capacity,
-				'free'     => null === $event->capacity ? null : max( 0, $event->capacity - $seats ),
+				'free'     => $this->eventService->seatsLeft( $event, $seats, Database::now() ),
 				'waiting'  => $waiting[ $event->postId ] ?? 0,
 				'state'    => $this->eventService->registrationState( $event, $seats, Database::now() ),
 			);
@@ -107,6 +107,9 @@ class RegistrationAdminController {
 			foreach ( $this->registrations->forEvent( $event->postId ) as $person ) {
 				$bookings[ $person->bookingId ][] = $person;
 			}
+			if ( $event->isCoffeedate() ) {
+				uasort( $bookings, fn( array $a, array $b ) => $a[0]->slotStartsAt <=> $b[0]->slotStartsAt );
+			}
 			$view = array(
 				'event'    => $event,
 				'title'    => get_the_title( $event->postId ),
@@ -129,7 +132,8 @@ class RegistrationAdminController {
 		}
 
 		$eventId = (int) ( $_POST['event'] ?? 0 );
-		$notify  = isset( $_POST['notify'] );
+		// Bei Coffeedates schreibt der DFK die Person selbst an, das Plugin schickt ihr nichts.
+		$notify  = isset( $_POST['notify'] ) && ! $this->events->find( $eventId )?->isCoffeedate();
 		list( $command, $id ) = array_pad( explode( ':', sanitize_text_field( wp_unslash( $_POST['do'] ?? '' ) ), 2 ), 2, '' );
 		$id = (int) $id;
 

@@ -37,6 +37,18 @@ class RegistrationRepository {
 		return $booked;
 	}
 
+	/** @return string[] gebuchte Termine eines Coffeedates; Stornierte geben ihren Termin frei */
+	public function bookedSlots( int $eventId ): array {
+		global $wpdb;
+		return $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT slot_starts_at FROM {$wpdb->prefix}dfk_registrations
+				WHERE event_id = %d AND status = 'active' AND slot_starts_at IS NOT NULL",
+				$eventId
+			)
+		);
+	}
+
 	/** Hat diese E-Mail-Adresse als anmeldende Person schon eine nicht stornierte Buchung? */
 	public function hasBooking( int $eventId, string $email ): bool {
 		global $wpdb;
@@ -78,6 +90,7 @@ class RegistrationRepository {
 					'status'        => $person->status,
 					'waitlist'      => (int) $person->waitlist,
 					'extra_values'  => $person->extraValues ? wp_json_encode( $person->extraValues, JSON_UNESCAPED_UNICODE ) : null,
+					'slot_starts_at' => $person->slotStartsAt,
 					'created_at'    => $now,
 					'updated_at'    => $now,
 				)
@@ -214,6 +227,7 @@ class RegistrationRepository {
 			waitlist: (bool) $row['waitlist'],
 			extraValues: json_decode( (string) $row['extra_values'], true ) ?: array(),
 			createdAt: $row['created_at'],
+			slotStartsAt: $row['slot_starts_at'],
 		);
 	}
 }
