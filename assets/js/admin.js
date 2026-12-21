@@ -1,20 +1,15 @@
-// Metabox „Veranstaltungsdaten“: nur zeigen, was zur Veranstaltungsart bzw. zum Coffeedate passt.
+// Metabox „Veranstaltungsdaten“: Ort und Veranstalter ausblenden, wenn die Veranstaltung rein online ist.
 const format = document.getElementById( 'dfk-format' );
-const coffeedate = document.getElementById( 'dfk-coffeedate' );
 
-function toggleRows() {
-	const hide = ( selector, hidden ) => document.querySelectorAll( selector ).forEach( ( element ) => {
-		element.hidden = hidden;
+function toggleOnline() {
+	document.querySelectorAll( '.dfk-not-online' ).forEach( ( row ) => {
+		row.hidden = format.value === 'online';
 	} );
-	hide( '.dfk-not-online', coffeedate.checked || format.value === 'online' );
-	hide( '.dfk-not-coffeedate', coffeedate.checked );
-	hide( '.dfk-coffeedate-only', ! coffeedate.checked );
 }
 
-if ( format && coffeedate ) {
-	format.addEventListener( 'change', toggleRows );
-	coffeedate.addEventListener( 'change', toggleRows );
-	toggleRows();
+if ( format ) {
+	format.addEventListener( 'change', toggleOnline );
+	toggleOnline();
 }
 
 // Coffeedate: weiterer Termin, vorbelegt mit dem Ende des letzten.

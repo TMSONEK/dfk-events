@@ -23,7 +23,11 @@ class EventAdminController {
 	private const NONCE_ACTION = 'dfk_event_save';
 
 	private const TEXT_FIELDS  = array( 'starts_at', 'ends_at', 'status', 'format', 'venue_id', 'unit_id', 'registration_closes_at', 'capacity', 'max_per_booking', 'slot_minutes' );
-	private const CHECK_FIELDS = array( 'all_day', 'registration_enabled', 'allow_members', 'allow_non_members', 'allow_multiple_bookings', 'waitlist_enabled', 'show_seats', 'show_media_notice', 'coffeedate' );
+	private const CHECK_FIELDS = array( 'all_day', 'registration_enabled', 'allow_members', 'allow_non_members', 'allow_multiple_bookings', 'waitlist_enabled', 'show_seats', 'show_media_notice' );
+
+	/** Beitragsfeld: als Coffeedate angelegt. Merkt sich die Maske, solange noch keine Veranstaltungsdaten gespeichert sind. */
+	private const META_COFFEEDATE = '_dfk_coffeedate';
+	private const NEW_COFFEEDATE  = 'post-new.php?post_type=' . Plugin::POST_TYPE . '&coffeedate=1';
 
 	/** @var string[] Fehler des laufenden Speichervorgangs */
 	private array $errors = array();
@@ -41,6 +45,10 @@ class EventAdminController {
 	public function register(): void {
 		$type = Plugin::POST_TYPE;
 
+		add_action( 'admin_menu', array( $this, 'addMenu' ) );
+		add_filter( 'submenu_file', array( $this, 'highlightMenu' ) );
+		add_action( 'load-post-new.php', array( $this, 'useCoffeedateLabels' ) );
+		add_action( 'load-post.php', array( $this, 'useCoffeedateLabels' ) );
 		add_action( "add_meta_boxes_$type", array( $this, 'addMetaBox' ) );
 		add_filter( 'wp_insert_post_data', array( $this, 'checkBeforeSave' ), 10, 2 );
 		add_action( "save_post_$type", array( $this, 'save' ) );
@@ -54,8 +62,37 @@ class EventAdminController {
 		add_filter( 'posts_clauses', array( $this, 'sortList' ), 10, 2 );
 	}
 
-	public function addMetaBox(): void {
-		add_meta_box( 'dfk-event-data', 'Veranstaltungsdaten', array( $this, 'renderMetaBox' ), Plugin::POST_TYPE, 'normal', 'high' );
+	/** Eigener Menüpunkt, damit Coffeedates eine eigene Maske haben. */
+	public function addMenu(): void {
+		add_submenu_page( 'edit.php?post_type=' . Plugin::POST_TYPE, 'Neues Coffeedate', 'Neues Coffeedate', Plugin::CAPABILITY, self::NEW_COFFEEDATE, '', 2 );
+	}
+
+	public function highlightMenu( ?string $file ): ?string {
+		global $pagenow;
+		return 'post-new.php' === $pagenow && $this->isNewCoffeedate() ? self::NEW_COFFEEDATE : $file;
+	}
+
+	/** Überschrift „Neues Coffeedate“ bzw. „Coffeedate bearbeiten“ statt „Veranstaltung“. */
+	public function useCoffeedateLabels(): void {
+		if ( $this->isNewCoffeedate() || $this->isCoffeedate( absint( $_GET['post'] ?? 0 ) ) ) {
+			$labels               = get_post_type_object( Plugin::POST_TYPE )->labels;
+			$labels->add_new_item = 'Neues Coffeedate';
+			$labels->edit_item    = 'Coffeedate bearbeiten';
+		}
+	}
+
+	private function isNewCoffeedate(): bool {
+		return isset( $_GET['coffeedate'] ) && Plugin::POST_TYPE === ( $_GET['post_type'] ?? '' );
+	}
+
+	/** Die Art steht beim Anlegen fest und lässt sich danach nicht mehr ändern. */
+	private function isCoffeedate( int $postId ): bool {
+		$event = $this->events->find( $postId );
+		return $event ? $event->isCoffeedate() : (bool) get_post_meta( $postId, self::META_COFFEEDATE, true );
+	}
+
+	public function addMetaBox( \WP_Post $post ): void {
+		add_meta_box( 'dfk-event-data', $this->isCoffeedate( $post->ID ) ? 'Coffeedate' : 'Veranstaltungsdaten', array( $this, 'renderMetaBox' ), Plugin::POST_TYPE, 'normal', 'high' );
 	}
 
 	public function renderMetaBox( \WP_Post $post ): void {
@@ -70,7 +107,7 @@ class EventAdminController {
 		$listUrl     = $locked ? RegistrationAdminController::pageUrl( $post->ID ) : '';
 
 		wp_nonce_field( self::NONCE_ACTION, self::NONCE );
-		require dirname( __DIR__, 2 ) . '/templates/admin/event-metabox.php';
+		require dirname( __DIR__, 2 ) . '/templates/admin/' . ( $this->isCoffeedate( $post->ID ) ? 'coffeedate' : 'event' ) . '-metabox.php';
 	}
 
 	/**
@@ -84,7 +121,7 @@ class EventAdminController {
 		$postId       = (int) ( $postarr['ID'] ?? 0 );
 		$this->errors = array();
 		if ( $this->isSubmitted( $postId ) ) {
-			$this->errors = $this->service->validate( $postId, $this->readInput() );
+			$this->errors = $this->service->validate( $postId, $this->readInput( $postId ) );
 		}
 
 		$public = array( 'publish', 'future', 'private' );
@@ -103,12 +140,15 @@ class EventAdminController {
 	}
 
 	public function save( int $postId ): void {
+		if ( 'auto-draft' === get_post_status( $postId ) && $this->isNewCoffeedate() ) {
+			update_post_meta( $postId, self::META_COFFEEDATE, 1 );
+		}
 		if ( ! $this->isSubmitted( $postId ) ) {
 			$this->events->touch( $postId ); // z. B. QuickEdit: nur der Beitrag wurde geändert
 			return;
 		}
 
-		$input = $this->readInput();
+		$input = $this->readInput( $postId );
 		if ( ! $this->errors && ! $this->service->save( $postId, $input ) ) {
 			$this->errors = array( 'Die Veranstaltungsdaten konnten nicht in die Datenbank geschrieben werden.' );
 		}
@@ -189,7 +229,7 @@ class EventAdminController {
 
 			case 'dfk_venue':
 				if ( EventFormat::Online === $event->format ) {
-					echo 'Online';
+					echo $event->isCoffeedate() ? 'Coffeedate (online)' : 'Online';
 					break;
 				}
 				$venue = $this->venues->find( (int) $event->venueId );
@@ -247,7 +287,7 @@ class EventAdminController {
 			&& current_user_can( 'edit_post', $postId );
 	}
 
-	private function readInput(): array {
+	private function readInput( int $postId ): array {
 		$raw   = wp_unslash( $_POST['dfk_event'] );
 		$input = array();
 		foreach ( self::TEXT_FIELDS as $field ) {
@@ -273,6 +313,7 @@ class EventAdminController {
 				'remove'   => isset( $row['remove'] ),
 			);
 		}
+		$input['coffeedate']       = $this->isCoffeedate( $postId );
 		$input['slots']            = array_values( array_map( 'sanitize_text_field', array_filter( (array) ( $raw['slots'] ?? array() ), 'is_string' ) ) );
 		$input['copy_fields_from'] = (string) absint( $raw['copy_fields_from'] ?? 0 );
 		return $input;
@@ -301,7 +342,6 @@ class EventAdminController {
 			'waitlist_enabled'        => $event->waitlistEnabled,
 			'show_seats'              => $event->showSeats,
 			'show_media_notice'       => $event->showMediaNotice,
-			'coffeedate'              => $event->isCoffeedate(),
 			'slot_minutes'            => (string) ( $event->slotMinutes ?? 15 ),
 			'slots'                   => array_map( array( $this, 'toFieldValue' ), $event->slots ),
 			'extra_fields'            => array_map(

@@ -79,7 +79,7 @@ class RegistrationAdminController {
 				'editUrl'  => get_edit_post_link( $event->postId, 'raw' ),
 				'listUrl'  => self::pageUrl( $event->postId ),
 				'unit'     => $units[ $this->events->unitIdOf( $event->postId ) ]['name'] ?? '',
-				'place'    => EventFormat::Online === $event->format ? 'Online' : ( $cities[ (int) $event->venueId ] ?? '' ) . ( EventFormat::Hybrid === $event->format ? ' + online' : '' ),
+				'place'    => EventFormat::Online === $event->format ? ( $event->isCoffeedate() ? 'Coffeedate (online)' : 'Online' ) : ( $cities[ (int) $event->venueId ] ?? '' ) . ( EventFormat::Hybrid === $event->format ? ' + online' : '' ),
 				'closes'   => $event->registrationClosesAt ? ( new \DateTimeImmutable( $event->registrationClosesAt ) )->format( 'd.m.Y' ) : '',
 				'booked'   => $seats,
 				'capacity' => $event->capacity,

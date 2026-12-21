@@ -39,10 +39,6 @@ class EventService {
 	public function validate( int $postId, array $input ): array {
 		$errors = array();
 
-		$stored = $this->events->find( $postId );
-		if ( $stored && $stored->isCoffeedate() !== ! empty( $input['coffeedate'] ) && $this->registrations->existFor( $postId ) ) {
-			return array( 'Es gibt schon Anmeldungen, daher lässt sich „Coffeedate“ nicht mehr ein- oder ausschalten.' );
-		}
 		if ( ! empty( $input['coffeedate'] ) ) {
 			$errors = $this->checkSlots( $postId, $input );
 			if ( $errors ) {
