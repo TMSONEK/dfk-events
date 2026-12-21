@@ -55,7 +55,7 @@ Die Alternative ohne REST (App-Backend liest die Views direkt per MySQL) entfäl
 
 Die App bucht über die Website (Entscheidung Captain). Damit das zur Pilot-Entscheidung „nicht aus der App herausführen“ passt:
 
-- DFK Events stellt das Buchungsformular zusätzlich als **reduzierte Seite ohne Kopf, Fuß und Navigation** bereit, z. B. `/event/<slug>/anmelden/?ansicht=app`.
+- DFK Events stellt das Buchungsformular zusätzlich als **reduzierte Seite ohne Kopf, Fuß und Navigation** bereit, z. B. `/dfk-event/<slug>/anmelden/?ansicht=app`.
 - Die App öffnet diese Seite in einer In-App-Ansicht (iOS: `SFSafariViewController`, Android: Custom Tab). Der Nutzer bleibt optisch in der App.
 - Buchungslogik, Kapazitätsprüfung, Warteliste und Mails bleiben ausschließlich im Plugin.
 

@@ -37,7 +37,7 @@ Umsetzung in Etappen freigegeben (Captain, 17.12.2026).
 | B6 | Admin-Oberfläche | Klassische Metaboxen, kein React |
 | B7 | Tests | PHPUnit (Unit-Tests ohne WordPress für Buchungsregeln), PHPCS mit WordPress Coding Standards |
 | B8 | Logging | Schlanker Logger auf Basis `error_log`, ohne personenbezogene Daten |
-| B9 | Paralleler Betrieb mit TEC auf Staging | Während der Entwicklung Slug `/dfk-event/`, Umstellung auf `/event/` beim Go-live |
+| B9 | Paralleler Betrieb mit TEC auf Staging | Slug `/dfk-event/`, bleibt auch nach dem Go-live (21.12.2026) |
 | B10 | Deployment auf Staging | Per GitHub Actions bei Push auf einen festgelegten Branch (wie DFK-App); kein eigenständiges Deployment durch den Coding Agent |
 
 ### Nachträge (18.11.2026)

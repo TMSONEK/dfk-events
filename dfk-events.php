@@ -9,8 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-// Solange The Events Calendar aktiv ist, gehört /event/ noch TEC. Beim Go-live auf 'event' ändern
-// und danach einmal Einstellungen > Permalinks speichern.
+// Endgültige Adresse der Veranstaltungen (Captain, 21.12.2026). /event/ gehört The Events Calendar.
 const DFK_EVENTS_SLUG = 'dfk-event';
 
 // Autoloader: DFK\Events\Service\EventService -> src/Service/EventService.php

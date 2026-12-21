@@ -250,7 +250,7 @@ Darstellung von:
 
 Die Anmeldung muss auch auf Smartphones komfortabel funktionieren.
 
-Neue Veranstaltungen verwenden URLs unter `/event/`. Bestehende Veranstaltungen werden nicht migriert (ADR 0006).
+Neue Veranstaltungen verwenden URLs unter `/dfk-event/`, auch nach dem Go-live (Captain, 21.12.2026). Bestehende Veranstaltungen werden nicht migriert (ADR 0006).
 
 ## 12. WordPress-Integration
 

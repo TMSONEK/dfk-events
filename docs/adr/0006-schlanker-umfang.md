@@ -25,4 +25,4 @@ Die ersten Entwürfe enthielten Vorkehrungen für die Migration der TEC-Daten, f
 - Zeiten werden nur in deutscher Ortszeit gespeichert.
 - Keine Optimierungen für große Datenmengen (Zähler, Geo-Indizes, Bounding-Box-Suche).
 - Neue Teilnehmer-IDs müssen trotzdem oberhalb der alten TEC-IDs beginnen, weil die MV die alten Anmeldungen behält (Schema S4).
-- Alte Veranstaltungsseiten unter `/event/` entfallen, wenn TEC deaktiviert wird. Neue Veranstaltungen nutzen wieder `/event/<slug>/`. Ob alte Adressen auf die Übersicht weitergeleitet werden, ist noch zu entscheiden.
+- Alte Veranstaltungsseiten unter `/event/` entfallen, wenn TEC deaktiviert wird. Neue Veranstaltungen nutzen `/dfk-event/<slug>/`, auch nach dem Go-live (geändert 21.12.2026, vorher `/event/`). Ob alte Adressen auf die Übersicht weitergeleitet werden, ist noch zu entscheiden.
