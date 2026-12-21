@@ -17,12 +17,16 @@ class MasterDataController {
 
 	private const PAGE       = 'dfk-venues';
 	private const ACTION     = 'dfk_save_venue';
-	private const UNIT_TYPES = array(
+	public const UNIT_TYPES  = array(
 		'dfk'            => 'DFK',
 		'regionalgruppe' => 'Regionalgruppe',
 		'netzwerk'       => 'Netzwerk',
 		'kooperation'    => 'Kooperation',
 	);
+
+	/** Anlegen direkt in der Maske der Veranstaltung (per JavaScript). */
+	public const QUICK_VENUE = 'dfk_quick_venue';
+	public const QUICK_UNIT  = 'dfk_quick_unit';
 
 	public function __construct(
 		private VenueRepository $venues,
@@ -35,6 +39,8 @@ class MasterDataController {
 
 		add_action( 'admin_menu', array( $this, 'addVenuePage' ) );
 		add_action( 'admin_post_' . self::ACTION, array( $this, 'saveVenue' ) );
+		add_action( 'wp_ajax_' . self::QUICK_VENUE, array( $this, 'quickAddVenue' ) );
+		add_action( 'wp_ajax_' . self::QUICK_UNIT, array( $this, 'quickAddUnit' ) );
 
 		add_action( "{$taxonomy}_add_form_fields", array( $this, 'renderUnitFields' ) );
 		add_action( "{$taxonomy}_edit_form_fields", array( $this, 'renderUnitFields' ) );
@@ -60,7 +66,7 @@ class MasterDataController {
 		$result  = get_transient( $this->transientKey( 'venue' ) );
 		delete_transient( $this->transientKey( 'venue' ) );
 
-		$input = $result['input'] ?? null; // nach einem Fehler: die abgelehnten Eingaben
+		$input = isset( $result['errors'] ) ? $result['input'] : null; // nach einem Fehler: die abgelehnten Eingaben
 		if ( ! $input ) {
 			$venue = $this->venues->find( (int) ( $_GET['venue'] ?? 0 ) ) ?? new Venue( 0, '' );
 			$input = array(
@@ -84,7 +90,40 @@ class MasterDataController {
 			wp_die( 'Keine Berechtigung.', '', array( 'response' => 403 ) );
 		}
 
-		$raw   = wp_unslash( (array) ( $_POST['venue'] ?? array() ) );
+		$result = $this->storeVenue( wp_unslash( (array) ( $_POST['venue'] ?? array() ) ) );
+		// Nach einem Fehler bleibt der bearbeitete Ort geöffnet.
+		$this->finishVenue( isset( $result['errors'] ) ? $result['input']['id'] : 0, $result );
+	}
+
+	/** Neuer Ort aus der Maske der Veranstaltung. */
+	public function quickAddVenue(): void {
+		$this->checkQuickAdd( self::QUICK_VENUE );
+		$raw    = wp_unslash( (array) ( $_POST['venue'] ?? array() ) );
+		$result = $this->storeVenue( array_merge( $raw, array( 'id' => 0, 'is_active' => 'on' ) ) );
+		if ( isset( $result['errors'] ) ) {
+			wp_send_json_error( implode( ' ', $result['errors'] ) );
+		}
+		wp_send_json_success(
+			array(
+				'id'      => $result['id'],
+				'label'   => $result['input']['name'] . ', ' . $result['input']['city'],
+				'message' => $result['warning'] ?? $result['success'],
+			)
+		);
+	}
+
+	private function checkQuickAdd( string $action ): void {
+		if ( ! check_ajax_referer( $action, false, false ) || ! current_user_can( Plugin::CAPABILITY ) ) {
+			wp_send_json_error( 'Keine Berechtigung oder die Sitzung ist abgelaufen. Bitte die Veranstaltung als Entwurf speichern und erneut versuchen.', 403 );
+		}
+	}
+
+	/**
+	 * Prüft und speichert einen Ort.
+	 *
+	 * @return array input und errors, oder input, id und success bzw. warning
+	 */
+	private function storeVenue( array $raw ): array {
 		$input = array(
 			'id'         => (int) ( $raw['id'] ?? 0 ),
 			'directions' => sanitize_textarea_field( $raw['directions'] ?? '' ),
@@ -100,7 +139,7 @@ class MasterDataController {
 			$errors[] = 'Der Ort existiert nicht mehr.';
 		}
 		if ( $errors ) {
-			$this->finishVenue( $input['id'], array( 'errors' => $errors, 'input' => $input ) );
+			return array( 'errors' => $errors, 'input' => $input );
 		}
 
 		$venue = $this->geo->complete(
@@ -117,13 +156,14 @@ class MasterDataController {
 			),
 			$stored
 		);
-		if ( ! $this->venues->save( $venue ) ) {
-			$this->finishVenue( $input['id'], array( 'errors' => array( 'Der Ort konnte nicht in die Datenbank geschrieben werden.' ), 'input' => $input ) );
+		$id = $this->venues->save( $venue );
+		if ( ! $id ) {
+			return array( 'errors' => array( 'Der Ort konnte nicht in die Datenbank geschrieben werden.' ), 'input' => $input );
 		}
 		if ( null === $venue->lat ) {
-			$this->finishVenue( 0, array( 'warning' => 'Der Ort ist gespeichert, aber ohne Koordinaten: Die Adresse wurde nicht gefunden. Bitte Adresse prüfen oder Koordinaten von Hand eintragen.' ) );
+			return array( 'id' => $id, 'input' => $input, 'warning' => 'Der Ort ist gespeichert, aber ohne Koordinaten: Die Adresse wurde nicht gefunden. Bitte unter „Orte“ die Adresse prüfen oder Koordinaten von Hand eintragen.' );
 		}
-		$this->finishVenue( 0, array( 'success' => 'Der Ort ist gespeichert.' ) );
+		return array( 'id' => $id, 'input' => $input, 'success' => 'Der Ort ist gespeichert.' );
 	}
 
 	/** @return string[] */
@@ -196,6 +236,29 @@ class MasterDataController {
 			return new \WP_Error( 'dfk_unit', implode( ' ', $errors ) );
 		}
 		return $term;
+	}
+
+	/** Neuer Veranstalter aus der Maske der Veranstaltung. Prüfen und Speichern der Angaben laufen über checkNewUnit() und saveUnit(). */
+	public function quickAddUnit(): void {
+		$this->checkQuickAdd( self::QUICK_UNIT );
+		if ( ! $this->isUnitSubmitted() ) {
+			wp_send_json_error( 'Es fehlen Angaben zum Veranstalter.' );
+		}
+		$name = sanitize_text_field( $_POST['unit_name'] ?? '' ); // wp_insert_term() entfernt die Schrägstriche selbst
+		if ( '' === $name ) {
+			wp_send_json_error( 'Bitte einen Namen angeben.' );
+		}
+		$term = wp_insert_term( $name, Plugin::TAXONOMY );
+		if ( is_wp_error( $term ) ) {
+			wp_send_json_error( 'term_exists' === $term->get_error_code() ? 'Diesen Veranstalter gibt es schon.' : $term->get_error_message() );
+		}
+		wp_send_json_success(
+			array(
+				'id'      => $term['term_id'],
+				'label'   => wp_unslash( $name ),
+				'message' => 'Der Veranstalter ist gespeichert.',
+			)
+		);
 	}
 
 	public function saveUnit( int $termId ): void {

@@ -23,8 +23,8 @@ class VenueRepository {
 		return $this->toVenue( $row );
 	}
 
-	/** Legt den Ort an oder ändert ihn. Liefert false bei einem Datenbankfehler. */
-	public function save( Venue $venue ): bool {
+	/** Legt den Ort an oder ändert ihn. Liefert seine ID, 0 bei einem Datenbankfehler. */
+	public function save( Venue $venue ): int {
 		global $wpdb;
 		$table = $wpdb->prefix . 'dfk_venues';
 		$data  = array(
@@ -40,10 +40,10 @@ class VenueRepository {
 		);
 
 		if ( $venue->id > 0 ) {
-			return false !== $wpdb->update( $table, $data, array( 'id' => $venue->id ) );
+			return false === $wpdb->update( $table, $data, array( 'id' => $venue->id ) ) ? 0 : $venue->id;
 		}
 		$data['created_at'] = $data['updated_at'];
-		return false !== $wpdb->insert( $table, $data );
+		return $wpdb->insert( $table, $data ) ? (int) $wpdb->insert_id : 0;
 	}
 
 	private function toVenue( array $row ): Venue {

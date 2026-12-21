@@ -12,6 +12,64 @@ if ( format ) {
 	toggleOnline();
 }
 
+// Neuer Ort, neuer Veranstalter: direkt in der Maske anlegen und auswählen, ohne die Eingaben zu verlieren.
+document.querySelectorAll( '.dfk-quick' ).forEach( ( panel ) => {
+	const open = document.querySelector( `[data-panel="${ panel.id }"]` );
+	const save = panel.querySelector( '.dfk-quick-save' );
+	const message = panel.parentElement.querySelector( '.dfk-quick-message' );
+	const fields = Array.from( panel.querySelectorAll( '[data-field]' ) );
+
+	function show( visible ) {
+		panel.hidden = ! visible;
+		open.hidden = visible;
+		message.textContent = '';
+	}
+
+	async function submit() {
+		const body = new FormData();
+		body.set( 'action', panel.dataset.action );
+		body.set( '_ajax_nonce', panel.dataset.nonce );
+		fields.forEach( ( field ) => body.set( field.dataset.field, field.value ) );
+		save.disabled = true;
+		message.textContent = 'Wird gespeichert …';
+		try {
+			const response = await fetch( window.ajaxurl, { method: 'POST', body } );
+			const result = await response.json();
+			if ( ! result.success ) {
+				message.textContent = result.data;
+				return;
+			}
+			const select = document.getElementById( panel.dataset.target );
+			select.add( new Option( result.data.label, result.data.id, true, true ) );
+			fields.filter( ( field ) => field.matches( 'input:not([type="hidden"]), textarea' ) ).forEach( ( field ) => {
+				field.value = '';
+			} );
+			show( false );
+			message.textContent = result.data.message;
+		} catch ( error ) {
+			message.textContent = 'Das hat nicht geklappt. Bitte erneut versuchen.';
+		} finally {
+			save.disabled = false;
+		}
+	}
+
+	open.hidden = false;
+	open.addEventListener( 'click', () => {
+		show( true );
+		fields[ 0 ].focus();
+	} );
+	panel.querySelector( '.dfk-quick-cancel' ).addEventListener( 'click', () => show( false ) );
+	save.addEventListener( 'click', submit );
+	panel.addEventListener( 'keydown', ( event ) => {
+		if ( event.key === 'Enter' && event.target.matches( 'input' ) ) {
+			event.preventDefault(); // sonst würde die Veranstaltung gespeichert
+			if ( ! save.disabled ) {
+				submit();
+			}
+		}
+	} );
+} );
+
 // Coffeedate: weiterer Termin, vorbelegt mit dem Ende des letzten.
 const addSlot = document.getElementById( 'dfk-add-slot' );
 

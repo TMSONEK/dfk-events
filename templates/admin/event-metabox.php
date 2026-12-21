@@ -12,6 +12,7 @@
  * @var string                      $listUrl     Adresse der Anmeldeliste, leer ohne Anmeldungen
  */
 
+use DFK\Events\Controller\MasterDataController;
 use DFK\Events\Model\EventFormat;
 use DFK\Events\Model\EventStatus;
 
@@ -64,6 +65,22 @@ defined( 'ABSPATH' ) || exit;
 					<?php endif; ?>
 				<?php endforeach; ?>
 			</select>
+			<button type="button" class="button dfk-quick-open" data-panel="dfk-new-venue" hidden>+ Neuer Ort</button>
+			<div id="dfk-new-venue" class="card dfk-quick" data-target="dfk-venue" data-action="<?php echo esc_attr( MasterDataController::QUICK_VENUE ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( MasterDataController::QUICK_VENUE ) ); ?>" hidden>
+				<h3>Neuer Ort</h3>
+				<p><label>Name<br><input type="text" class="regular-text" maxlength="255" data-field="venue[name]"></label></p>
+				<p><label>Straße und Hausnummer<br><input type="text" class="regular-text" maxlength="255" data-field="venue[street]"></label></p>
+				<p>
+					<label>PLZ <input type="text" size="5" maxlength="5" data-field="venue[postal_code]"></label>
+					<label>Ort <input type="text" maxlength="255" data-field="venue[city]"></label>
+				</p>
+				<p><label>Anfahrt (freiwillig)<br><textarea class="large-text" rows="3" data-field="venue[directions]"></textarea></label></p>
+				<p>
+					<button type="button" class="button button-primary dfk-quick-save">Anlegen und auswählen</button>
+					<button type="button" class="button dfk-quick-cancel">Abbrechen</button>
+				</p>
+			</div>
+			<p class="description dfk-quick-message" role="status"></p>
 		</td>
 	</tr>
 	<tr class="dfk-not-online">
@@ -77,6 +94,28 @@ defined( 'ABSPATH' ) || exit;
 					<?php endif; ?>
 				<?php endforeach; ?>
 			</select>
+			<button type="button" class="button dfk-quick-open" data-panel="dfk-new-unit" hidden>+ Neuer Veranstalter</button>
+			<div id="dfk-new-unit" class="card dfk-quick" data-target="dfk-unit" data-action="<?php echo esc_attr( MasterDataController::QUICK_UNIT ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( MasterDataController::QUICK_UNIT ) ); ?>" hidden>
+				<h3>Neuer Veranstalter</h3>
+				<p><label>Name<br><input type="text" class="regular-text" maxlength="200" data-field="unit_name"></label></p>
+				<p>
+					<label>Typ
+						<select data-field="dfk_unit[type]">
+							<?php foreach ( MasterDataController::UNIT_TYPES as $type => $label ) : ?>
+								<option value="<?php echo esc_attr( $type ); ?>" <?php selected( $type, 'regionalgruppe' ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</label>
+				</p>
+				<p><label>MV-Nummer (InterneID aus T_Veranstalter)<br><input type="number" min="1" data-field="dfk_unit[mv_id]"></label></p>
+				<p><label>E-Mail (leer = zentrale Kontaktadresse)<br><input type="email" class="regular-text" data-field="dfk_unit[email]"></label></p>
+				<input type="hidden" value="on" data-field="dfk_unit[active]">
+				<p>
+					<button type="button" class="button button-primary dfk-quick-save">Anlegen und auswählen</button>
+					<button type="button" class="button dfk-quick-cancel">Abbrechen</button>
+				</p>
+			</div>
+			<p class="description dfk-quick-message" role="status"></p>
 		</td>
 	</tr>
 	<tr>
