@@ -41,6 +41,8 @@ class FrontendController {
 		add_filter( 'template_include', array( $this, 'chooseTemplate' ) );
 		add_action( 'template_redirect', array( $this, 'sendCalendarFile' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueueStyle' ) );
+		// Die Vorschau im Elementor-Editor lädt Widgets nachträglich; dann käme die CSS-Datei des Shortcodes zu spät.
+		add_action( 'elementor/preview/enqueue_styles', array( $this, 'enqueueForElementor' ) );
 		add_action( 'dfk_events_content', array( $this, 'renderContent' ) );
 		add_shortcode( 'dfk_veranstaltungen', array( $this, 'shortcode' ) );
 	}
@@ -78,6 +80,10 @@ class FrontendController {
 	}
 
 	/** Stylesheet, beim Slider auch dessen Skript; im Shortcode erst beim Ausgeben (Elementor speichert Inhalte nicht im Beitragstext). */
+	public function enqueueForElementor(): void {
+		$this->enqueueAssets( true );
+	}
+
 	private function enqueueAssets( bool $slider ): void {
 		$root = dirname( __DIR__, 2 );
 		wp_enqueue_style( 'dfk-events', plugins_url( 'assets/css/frontend.css', $root . '/dfk-events.php' ), array(), (string) filemtime( $root . '/assets/css/frontend.css' ) );
