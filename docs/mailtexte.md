@@ -14,6 +14,7 @@ Reine Textmails an die anmeldende Person. Gespeichert in `wp_dfk_settings` (ADR 
 | `{uhrzeit}` | z. B. „14:20 – 16:00 Uhr“ |
 | `{ort}` | Name und Adresse des Orts bzw. „Online-Veranstaltung“ |
 | `{veranstalter}` | Name des Veranstalters |
+| `{kostenbeitrag}` | Zeile „Kostenbeitrag: …“ mit vorangestelltem Zeilenumbruch, leer ohne Kostenbeitrag (22.12.2026) |
 | `{link}` | Adresse der Veranstaltungsseite |
 | `{teilnehmerliste}` | alle Personen der Buchung, je Zeile „Vorname Nachname (Mitglied/Nichtmitglied)“, bei Änderungen mit Status |
 | `{kontakt}` | Kontaktadresse (Veranstalter-E-Mail bzw. zentrale Adresse) |
@@ -30,7 +31,7 @@ vielen Dank für Ihre Anmeldung. Wir freuen uns, Sie bei folgender Veranstaltung
 {veranstaltung}
 {datum}, {uhrzeit}
 {ort}
-Veranstalter: {veranstalter}
+Veranstalter: {veranstalter}{kostenbeitrag}
 
 Angemeldete Personen:
 {teilnehmerliste}

@@ -23,4 +23,5 @@ Es gibt doch kostenpflichtige Veranstaltungen. Sie werden über die DFK-Kompeten
 
 - Der Haken „Kostenpflichtig“ (`is_paid`) zeigt auf der Veranstaltungsseite einen zentralen Hinweis (`paid_notice`).
 - Kostenbeitrag und Stornofrist stehen in der Beschreibung.
-- Möglich für später: den Kostenbeitrag als eigenes Feld aufnehmen und ausweisen.
+- Kostenbeitrag als eigenes Feld (22.12.2026): Betrag in Euro je Person plus freiwillige Ergänzung (z. B. „Gäste 35 €“). Er erscheint auf der Detailseite, den Karten und in der Bestätigungsmail.
+- **Vorgabe Herr Krekels (Geschäftsführung):** Veranstaltungen mit Kosten werden immer über die DFK-Kompetenz GmbH abgewickelt. Mit Kostenbeitrag setzt das Plugin `is_paid` daher selbst. Der Haken allein (ohne Betrag) bleibt für Ausnahmen möglich.

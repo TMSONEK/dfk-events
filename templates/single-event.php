@@ -33,6 +33,12 @@ the_post(); // für the_content()
 						<?php endforeach; ?>
 					</dd>
 				</div>
+				<?php if ( $view['cost'] ) : ?>
+					<div>
+						<dt>Kostenbeitrag</dt>
+						<dd><?php echo esc_html( $view['cost'] ); ?></dd>
+					</div>
+				<?php endif; ?>
 			</dl>
 		</div>
 		<div class="dfk-share">

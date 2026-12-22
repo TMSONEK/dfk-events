@@ -263,6 +263,7 @@ class FrontendController {
 				'format'      => EventFormat::Onsite !== $event->format ? $event->format->label() : '',
 				'status'      => $this->statusLabel( $event ),
 				'excerpt'     => wp_trim_words( get_the_excerpt( $event->postId ), 30, ' …' ),
+				'cost'        => null === $event->costAmount ? '' : 'Kostenbeitrag ' . number_format( $event->costAmount, 2, ',', '.' ) . ' €',
 				'buttonLabel' => $event->isCoffeedate() && RegistrationState::Open === $state ? 'Termin buchen' : $state->buttonLabel(),
 			);
 		}
@@ -358,6 +359,7 @@ class FrontendController {
 			'form'          => $this->booking->formView( $event, $state, $this->service->freeSlots( $event, Database::now() ) ),
 			'mediaNotice'   => $mediaNotice,
 			'paidNotice'    => $event->isPaid ? $this->settings->get( 'paid_notice' ) : '',
+			'cost'          => $event->costText(),
 			'address'       => $mapQuery ? $this->locationLines( $event, $venue ) : array(),
 			'directions'    => $venue ? $venue->directions : '',
 			'mapEmbed'      => $mapQuery ? 'https://maps.google.com/maps?q=' . rawurlencode( $mapQuery ) . '&z=15&output=embed' : '',

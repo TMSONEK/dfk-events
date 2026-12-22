@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 class Database {
 
 	// 1: Tabellen, 2: Startwerte für Texte und Einstellungen
-	private const VERSION = 9;
+	private const VERSION = 10;
 	private const OPTION  = 'dfk_events_db_version';
 
 	/** Absender der Mails (Captain, 18.12.2026) */
@@ -80,7 +80,7 @@ class Database {
 			'mail_coffeedate_subject'        => 'Coffeedate-Anfrage: {termin}',
 			'mail_coffeedate_body'           => "Neue Buchung für „{veranstaltung}“\n\nTermin: {termin}\nName: {vorname} {nachname}\nE-Mail: {email}\nTeilnehmerart: {teilnehmerart}\n{angaben}\n\nDie Person hat keine automatische Mail bekommen. Bitte laden Sie sie persönlich ein und schicken Sie den Link zum Coffeedate.",
 			'mail_booking_confirmed_subject' => 'Ihre Anmeldung: {veranstaltung} am {datum}',
-			'mail_booking_confirmed_body'    => "Guten Tag {vorname} {nachname},\n\nvielen Dank für Ihre Anmeldung. Wir freuen uns, Sie bei folgender Veranstaltung begrüßen zu dürfen:\n\n{veranstaltung}\n{datum}, {uhrzeit}\n{ort}\nVeranstalter: {veranstalter}\n\nAngemeldete Personen:\n{teilnehmerliste}\n\nAlle Informationen zur Veranstaltung: {link}\n\nFalls Sie oder eine der angemeldeten Personen nicht teilnehmen können, geben Sie uns bitte kurz Bescheid: {kontakt}" . $signature,
+			'mail_booking_confirmed_body'    => "Guten Tag {vorname} {nachname},\n\nvielen Dank für Ihre Anmeldung. Wir freuen uns, Sie bei folgender Veranstaltung begrüßen zu dürfen:\n\n{veranstaltung}\n{datum}, {uhrzeit}\n{ort}\nVeranstalter: {veranstalter}{kostenbeitrag}\n\nAngemeldete Personen:\n{teilnehmerliste}\n\nAlle Informationen zur Veranstaltung: {link}\n\nFalls Sie oder eine der angemeldeten Personen nicht teilnehmen können, geben Sie uns bitte kurz Bescheid: {kontakt}" . $signature,
 			'mail_booking_waitlist_subject'  => 'Warteliste: {veranstaltung} am {datum}',
 			'mail_booking_waitlist_body'     => "Guten Tag {vorname} {nachname},\n\nvielen Dank für Ihr Interesse. Die Veranstaltung ist derzeit ausgebucht. Wir haben Ihre Anmeldung daher auf die Warteliste gesetzt:\n\n{veranstaltung}\n{datum}, {uhrzeit}\n{ort}\n\nPersonen auf der Warteliste:\n{teilnehmerliste}\n\nSobald ein Platz frei wird, melden wir uns bei Ihnen. Verbindlich ist Ihre Anmeldung erst, wenn wir Ihnen den Platz bestätigt haben." . $signature,
 			'mail_cancelled_subject'         => 'Stornierung: {veranstaltung} am {datum}',
@@ -99,6 +99,17 @@ class Database {
 				)
 			);
 		}
+
+		// Version 10: Kostenbeitrag in die Bestätigung, auch in schon gespeicherte (ggf. angepasste) Texte
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->prefix}dfk_settings SET value = REPLACE(value, %s, %s), updated_at = %s WHERE setting_key = 'mail_booking_confirmed_body' AND value NOT LIKE %s",
+				'Veranstalter: {veranstalter}',
+				'Veranstalter: {veranstalter}{kostenbeitrag}',
+				self::now(),
+				'%{kostenbeitrag}%'
+			)
+		);
 
 		// Versionen 3 und 4: Foto-Hinweis und Absender waren in Version 2 leer angelegt worden.
 		foreach ( array( 'media_notice' => self::MEDIA_NOTICE, 'mail_from_address' => self::MAIL_FROM ) as $key => $value ) {
@@ -137,7 +148,7 @@ class Database {
 				e.starts_at AS Startdatum, e.ends_at AS Enddatum, e.registration_closes_at AS Anmeldeschluss,
 				e.format AS Format, e.venue_id AS OrtID, v.name AS Ort, v.postal_code AS PLZ, v.city AS Stadt,
 				e.status AS Status, e.capacity AS MaxTeilnehmer, (p.post_status = 'publish') AS Veroeffentlicht,
-				e.updated_at AS LastUpdate
+				e.updated_at AS LastUpdate, e.cost_amount AS Kostenbeitrag, e.cost_note AS KostenErgaenzung, e.is_paid AS UeberKompetenz
 				FROM {$p}dfk_events e
 				JOIN {$wpdb->posts} p ON p.ID = e.post_id
 				LEFT JOIN {$wpdb->term_relationships} tr ON tr.object_id = e.post_id
@@ -222,6 +233,8 @@ class Database {
 			show_seats tinyint(1) NOT NULL DEFAULT 1,
 			show_media_notice tinyint(1) NOT NULL DEFAULT 1,
 			is_paid tinyint(1) NOT NULL DEFAULT 0,
+			cost_amount decimal(8,2) NULL,
+			cost_note varchar(200) NULL,
 			extra_fields json NULL,
 			slot_minutes smallint(5) unsigned NULL,
 			slots json NULL,

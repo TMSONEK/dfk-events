@@ -26,6 +26,9 @@ defined( 'ABSPATH' ) || exit;
 			<?php if ( $card['status'] ) : ?>
 				<span class="dfk-tag dfk-tag-status"><?php echo esc_html( $card['status'] ); ?></span>
 			<?php endif; ?>
+			<?php if ( $card['cost'] ) : ?>
+				<span class="dfk-tag dfk-tag-light"><?php echo esc_html( $card['cost'] ); ?></span>
+			<?php endif; ?>
 			<span class="dfk-time"><?php echo esc_html( $card['when'] ); ?></span>
 		</p>
 		<h2 class="dfk-card-title"><a href="<?php echo esc_url( $card['url'] ); ?>"><?php echo esc_html( $card['title'] ); ?></a></h2>

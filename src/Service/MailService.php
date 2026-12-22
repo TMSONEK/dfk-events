@@ -124,6 +124,7 @@ class MailService {
 			'{link}'            => get_permalink( $event->postId ),
 			'{teilnehmerliste}' => implode( "\n", $list ),
 			'{kontakt}'         => $contact,
+			'{kostenbeitrag}'   => '' === $event->costText() ? '' : "\nKostenbeitrag: " . $event->costText(),
 		);
 
 		return wp_mail(

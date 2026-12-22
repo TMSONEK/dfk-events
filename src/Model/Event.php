@@ -27,6 +27,8 @@ class Event {
 		public readonly bool $showSeats = true, // freie Plätze öffentlich anzeigen
 		public readonly bool $showMediaNotice = true,
 		public readonly bool $isPaid = false, // kostenpflichtig: nur Hinweis auf die DFK-Kompetenz GmbH, keine Abrechnung (ADR 0001)
+		public readonly ?float $costAmount = null, // Kostenbeitrag in Euro je Person, null = keiner
+		public readonly string $costNote = '', // freiwillige Ergänzung, z. B. „Gäste 35 €“
 		/** Zusatzfelder, je Feld: key, label, type, scope, required, options, hidden (siehe ExtraFields) */
 		public readonly array $extraFields = array(),
 		public readonly ?int $slotMinutes = null, // Dauer je Termin; null = kein Coffeedate
@@ -37,6 +39,18 @@ class Event {
 	/** Coffeedate: einzelne Termine für je eine Person statt eines gemeinsamen Beginns (docs/coffeedates.md). */
 	public function isCoffeedate(): bool {
 		return null !== $this->slotMinutes;
+	}
+
+	/** Kostenbeitrag für die Anzeige, z. B. „5,00 € pro Person (Gäste 35 €)“; leer, wenn keiner. */
+	public function costText(): string {
+		if ( null === $this->costAmount ) {
+			return '';
+		}
+		$text = number_format( $this->costAmount, 2, ',', '.' ) . ' € pro Person';
+		if ( '' !== $this->costNote ) {
+			$text .= ' (' . $this->costNote . ')';
+		}
+		return $text;
 	}
 
 	/** Zusatzfelder, die im Formular erscheinen (ohne ausgeblendete). */

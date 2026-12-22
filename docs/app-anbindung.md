@@ -35,6 +35,7 @@ Mit der Deaktivierung von The Events Calendar **entfällt der Endpunkt, aus dem 
 
 - Umgesetzt in Etappe 4 (18.12.2026): Zeiten im Format ISO 8601 mit Zeitzone (`2027-01-18T14:20:00+01:00`), `venue` = null bei Online-Veranstaltungen, `seats_left` = null bei unbegrenzter Teilnehmerzahl, Seiten über `page` und `per_page` (höchstens 100), Gesamtzahl im Header `X-WP-Total`.
 - Ergänzt am 20.12.2026: `seats_visible` (true/false). Bei false sollen freie Plätze nicht öffentlich angezeigt werden; `seats_left` ist dann ebenfalls null. Nur bei `seats_visible` = true bedeutet `seats_left` = null „unbegrenzt“.
+- Ergänzt am 22.12.2026: `cost_amount` (Euro je Person, null = kostenfrei), `cost_note` (Ergänzung, sonst leer bzw. null) und `paid` (Abwicklung über die DFK-Kompetenz GmbH).
 - Ersetzt den TEC-Endpunkt nahezu 1:1; im App-Backend ändert sich nur `api/events.php`.
 - Kein Schreibzugriff über REST. Die Website selbst braucht für das Buchen keinen REST-Endpunkt (normaler Formularversand).
 **Freigegeben (Captain, 18.11.2026) mit entsprechender Absicherung:**

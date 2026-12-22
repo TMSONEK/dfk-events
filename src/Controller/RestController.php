@@ -123,6 +123,9 @@ class RestController {
 			'seats_left'             => $seatsLeft,
 			'seats_visible'          => $event->showSeats,
 			'waitlist'               => RegistrationState::Waitlist === $state,
+			'cost_amount'            => $event->costAmount,
+			'cost_note'              => null === $event->costAmount ? null : $event->costNote,
+			'paid'                   => $event->isPaid,
 		);
 	}
 

@@ -57,6 +57,8 @@ Taxonomie dfk_unit                    Veranstalter (aus MV T_Veranstalter)
 | `show_seats` | TINYINT(1) NOT NULL DEFAULT 1 | freie Plätze öffentlich anzeigen (Detailseite, App); Migration 7, freigegeben 20.12.2026 |
 | `show_media_notice` | TINYINT(1) NOT NULL DEFAULT 1 | zentralen Foto-/Film-Hinweis anzeigen |
 | `is_paid` | TINYINT(1) NOT NULL DEFAULT 0 | kostenpflichtig: Hinweis auf die DFK-Kompetenz GmbH anzeigen; Migration 9, freigegeben 21.12.2026 |
+| `cost_amount` | DECIMAL(8,2) NULL | Kostenbeitrag in Euro je Person, NULL = kostenfrei; setzt `is_paid` (Vorgabe Herr Krekels); Migration 10, freigegeben 22.12.2026 |
+| `cost_note` | VARCHAR(200) NULL | freiwillige Ergänzung zum Kostenbeitrag, z. B. „Gäste 35 €“; Migration 10 |
 | `extra_fields` | JSON NULL | Definition der Zusatzfelder (siehe 3.3) |
 | `slot_minutes` | SMALLINT UNSIGNED NULL | Coffeedate: Dauer je Termin, NULL = normale Veranstaltung; Migration 8, freigegeben 21.12.2026 |
 | `slots` | JSON NULL | Coffeedate: Terminbeginne, aufsteigend; Migration 8 |
@@ -199,6 +201,7 @@ Die MV liest nur diese Views. Sie bilden die künftigen MV-Tabellen `T_Veranstal
 | `MaxTeilnehmer` | `capacity` |
 | `Veroeffentlicht` | `wp_posts.post_status = 'publish'` |
 | `LastUpdate` | `updated_at` |
+| `Kostenbeitrag`, `KostenErgaenzung`, `UeberKompetenz` | `cost_amount`, `cost_note`, `is_paid` (Migration 10) |
 
 **`wp_dfk_mv_anmeldungen_v1`**
 

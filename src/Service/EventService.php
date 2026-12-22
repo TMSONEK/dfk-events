@@ -103,6 +103,14 @@ class EventService {
 			$errors[] = 'Bitte mindestens eine Teilnehmerart zulassen.';
 		}
 
+		$amount = $input['cost_amount'] ?? '';
+		if ( '' !== $amount && null === $this->toAmount( $amount ) ) {
+			$errors[] = 'Der Kostenbeitrag muss ein Betrag in Euro sein, z. B. 5 oder 12,50.';
+		}
+		if ( '' === $amount && '' !== ( $input['cost_note'] ?? '' ) ) {
+			$errors[] = 'Die Ergänzung zum Kostenbeitrag gibt es nur zusammen mit einem Betrag. Kosten ohne festen Betrag bitte in die Beschreibung schreiben.';
+		}
+
 		return array_merge( $errors, $this->extraFields( $postId, $input )['errors'] );
 	}
 
@@ -134,6 +142,8 @@ class EventService {
 			$capacity = (int) $input['capacity'];
 		}
 
+		$costAmount = $this->toAmount( $input['cost_amount'] ?? '' );
+
 		$saved = $this->events->save(
 			new Event(
 				postId: $postId,
@@ -153,7 +163,10 @@ class EventService {
 				waitlistEnabled: $input['waitlist_enabled'],
 				showSeats: $input['show_seats'],
 				showMediaNotice: $input['show_media_notice'],
-				isPaid: $input['is_paid'],
+				// Wer Kosten verlangt, wickelt über die DFK-Kompetenz GmbH ab (Vorgabe Herr Krekels, 22.12.2026).
+				isPaid: $input['is_paid'] || null !== $costAmount,
+				costAmount: $costAmount,
+				costNote: null === $costAmount ? '' : $input['cost_note'],
 				extraFields: $this->extraFields( $postId, $input )['fields'],
 				slotMinutes: $isCoffeedate ? (int) $input['slot_minutes'] : null,
 				slots: $isCoffeedate ? $this->slots( $input ) : array(),
@@ -302,6 +315,8 @@ class EventService {
 				'waitlist_enabled'        => false,
 				'show_media_notice'       => false,
 				'is_paid'                 => false,
+				'cost_amount'             => '',
+				'cost_note'               => '',
 			)
 		);
 	}
@@ -348,6 +363,15 @@ class EventService {
 			return null; // fängt auch Daten wie den 31.02. ab
 		}
 		return $date->format( 'Y-m-d H:i:s' );
+	}
+
+	/** Betrag in Euro mit Komma oder Punkt; null bei leer, 0 oder ungültig. */
+	private function toAmount( string $value ): ?float {
+		$value = str_replace( ',', '.', trim( str_replace( array( '€', ' ' ), '', $value ) ) );
+		if ( ! preg_match( '/^\d{1,6}(\.\d{1,2})?$/', $value ) || (float) $value <= 0 ) {
+			return null;
+		}
+		return round( (float) $value, 2 );
 	}
 
 	/** Anmeldeschluss: ein Datum, gilt bis zum Ende des Tages (Captain, 22.12.2026). */

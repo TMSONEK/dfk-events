@@ -153,10 +153,15 @@ defined( 'ABSPATH' ) || exit;
 		</td>
 	</tr>
 	<tr>
-		<th scope="row">Kosten</th>
+		<th scope="row"><label for="dfk-cost-amount">Kostenbeitrag</label></th>
 		<td>
-			<label><input type="checkbox" name="dfk_event[is_paid]" <?php checked( $input['is_paid'] ); ?>> Kostenpflichtig (Abwicklung über die DFK-Kompetenz GmbH)</label>
-			<p class="description">Zeigt den Hinweis auf der Veranstaltungsseite. Kostenbeitrag und Stornofrist bitte in die Beschreibung schreiben.</p>
+			<p>
+				<input type="text" inputmode="decimal" size="8" maxlength="10" id="dfk-cost-amount" name="dfk_event[cost_amount]" value="<?php echo esc_attr( $input['cost_amount'] ); ?>"> € pro Person
+				<span class="description">Leer = kostenfrei.</span>
+			</p>
+			<p><input type="text" class="regular-text" maxlength="200" name="dfk_event[cost_note]" value="<?php echo esc_attr( $input['cost_note'] ); ?>" aria-label="Ergänzung zum Kostenbeitrag" placeholder="Ergänzung, z. B. Gäste 35 €"></p>
+			<p><label><input type="checkbox" name="dfk_event[is_paid]" <?php checked( $input['is_paid'] ); ?>> Abwicklung über die DFK-Kompetenz GmbH</label></p>
+			<p class="description">Mit Kostenbeitrag immer (Vorgabe der Geschäftsführung), der Haken wird dann beim Speichern gesetzt. Stornobedingungen bitte in die Beschreibung schreiben.</p>
 		</td>
 	</tr>
 	<tr>
