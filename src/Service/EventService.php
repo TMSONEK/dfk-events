@@ -67,9 +67,9 @@ class EventService {
 		}
 
 		if ( '' !== $input['registration_closes_at'] ) {
-			$closes = $this->toDateTime( $input['registration_closes_at'] );
+			$closes = $this->toClosingTime( $input['registration_closes_at'] );
 			if ( ! $closes ) {
-				$errors[] = 'Der Anmeldeschluss ist kein gültiger Zeitpunkt.';
+				$errors[] = 'Der Anmeldeschluss ist kein gültiges Datum.';
 			} elseif ( $end && substr( $closes, 0, 10 ) > substr( $end, 0, 10 ) ) {
 				$errors[] = 'Der Anmeldeschluss darf nicht nach der Veranstaltung liegen.';
 			}
@@ -144,7 +144,7 @@ class EventService {
 				format: $format,
 				venueId: $venueId,
 				registrationEnabled: $input['registration_enabled'],
-				registrationClosesAt: $this->toDateTime( $input['registration_closes_at'] ),
+				registrationClosesAt: $this->toClosingTime( $input['registration_closes_at'] ),
 				capacity: $capacity,
 				maxPerBooking: (int) $input['max_per_booking'],
 				allowMembers: $input['allow_members'],
@@ -210,7 +210,12 @@ class EventService {
 		if ( ! $event->registrationEnabled ) {
 			return RegistrationState::None;
 		}
-		if ( $now >= ( $event->registrationClosesAt ?? ( $event->isCoffeedate() ? $event->slots[ count( $event->slots ) - 1 ] : $event->startsAt ) ) ) {
+		// Spätestens mit dem Beginn (beim Coffeedate: mit dem letzten Termin) ist Schluss, auch wenn der Anmeldeschluss auf demselben Tag liegt.
+		$closesAt = $event->isCoffeedate() ? $event->slots[ count( $event->slots ) - 1 ] : $event->startsAt;
+		if ( $event->registrationClosesAt && $event->registrationClosesAt < $closesAt ) {
+			$closesAt = $event->registrationClosesAt;
+		}
+		if ( $now >= $closesAt ) {
 			return RegistrationState::Closed;
 		}
 		if ( $event->isCoffeedate() ) {
@@ -343,6 +348,18 @@ class EventService {
 			return null; // fängt auch Daten wie den 31.02. ab
 		}
 		return $date->format( 'Y-m-d H:i:s' );
+	}
+
+	/** Anmeldeschluss: ein Datum, gilt bis zum Ende des Tages (Captain, 22.12.2026). */
+	private function toClosingTime( string $value ): ?string {
+		$date = \DateTimeImmutable::createFromFormat( '!Y-m-d', $value, new \DateTimeZone( 'UTC' ) );
+		if ( '' === $value ) {
+			return null;
+		}
+		if ( ! $date || $date->format( 'Y-m-d' ) !== $value ) {
+			return null;
+		}
+		return $value . ' 23:59:59';
 	}
 
 	private function isPositiveNumber( string $value ): bool {

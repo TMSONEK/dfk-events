@@ -47,7 +47,7 @@ Taxonomie dfk_unit                    Veranstalter (aus MV T_Veranstalter)
 | `format` | VARCHAR(10) NOT NULL DEFAULT 'onsite' | `onsite`, `online`, `hybrid` |
 | `venue_id` | BIGINT UNSIGNED NULL | → `wp_dfk_venues.id`; NULL bei reinen Online-Veranstaltungen |
 | `registration_enabled` | TINYINT(1) NOT NULL DEFAULT 1 | |
-| `registration_closes_at` | DATETIME NULL | Anmeldeschluss |
+| `registration_closes_at` | DATETIME NULL | Anmeldeschluss; im Backend nur ein Datum, gespeichert als 23:59:59 (22.12.2026), spätestens gilt der Beginn |
 | `capacity` | INT UNSIGNED NULL | NULL = unbegrenzt |
 | `max_per_booking` | SMALLINT UNSIGNED NOT NULL DEFAULT 5 | |
 | `allow_members` | TINYINT(1) NOT NULL DEFAULT 1 | zulässige Teilnehmerarten |

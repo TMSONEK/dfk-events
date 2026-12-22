@@ -129,8 +129,8 @@ defined( 'ABSPATH' ) || exit;
 	<tr>
 		<th scope="row"><label for="dfk-closes-at">Anmeldeschluss</label></th>
 		<td>
-			<input type="datetime-local" id="dfk-closes-at" name="dfk_event[registration_closes_at]" value="<?php echo esc_attr( $input['registration_closes_at'] ); ?>">
-			<p class="description">Leer = kein eigener Anmeldeschluss.</p>
+			<input type="date" id="dfk-closes-at" name="dfk_event[registration_closes_at]" value="<?php echo esc_attr( $input['registration_closes_at'] ); ?>">
+			<p class="description">Gilt bis zum Ende des Tages (23:59 Uhr). Leer = Anmeldung bis zum Beginn.</p>
 		</td>
 	</tr>
 	<tr>

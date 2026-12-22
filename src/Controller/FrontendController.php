@@ -320,10 +320,7 @@ class FrontendController {
 		$closes = '';
 		if ( $event->registrationEnabled && $event->registrationClosesAt ) {
 			$closesAt = new \DateTimeImmutable( $event->registrationClosesAt );
-			$closes   = $closesAt->format( 'd.m.Y' );
-			if ( '00:00' !== $closesAt->format( 'H:i' ) ) {
-				$closes .= ', ' . $closesAt->format( 'H:i' ) . ' Uhr';
-			}
+			$closes   = $closesAt->format( 'd.m.Y' ); // ohne Uhrzeit: gilt bis zum Ende des Tages
 		}
 
 		$mapQuery = '';

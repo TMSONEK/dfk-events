@@ -337,7 +337,7 @@ class EventAdminController {
 			'venue_id'                => (string) $event->venueId,
 			'unit_id'                 => $isNew ? '' : (string) $unitId,
 			'registration_enabled'    => $event->registrationEnabled,
-			'registration_closes_at'  => $this->toFieldValue( (string) $event->registrationClosesAt ),
+			'registration_closes_at'  => substr( (string) $event->registrationClosesAt, 0, 10 ),
 			'capacity'                => (string) $event->capacity,
 			'max_per_booking'         => (string) $event->maxPerBooking,
 			'allow_members'           => $event->allowMembers,
