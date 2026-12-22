@@ -180,16 +180,19 @@ class EventService {
 
 	/**
 	 * Kommende Veranstaltungen für die Übersicht, gefiltert nach Monat ("2027-01", leer = alle)
-	 * und Veranstalter (0 = alle). Dazu die Monate und Veranstalter, nach denen sich filtern lässt.
+	 * und Veranstalter (0 = alle), auf Wunsch nur Coffeedates (true) oder nur Veranstaltungen ohne Coffeedates (false). Dazu die Monate und Veranstalter, nach denen sich filtern lässt.
 	 *
 	 * @return array{events: array<int, array{event: Event, unitId: int}>, months: string[], unitIds: int[]}
 	 */
-	public function overview( string $month, int $unitId ): array {
+	public function overview( string $month, int $unitId, ?bool $coffeedates = null ): array {
 		$events  = array();
 		$months  = array();
 		$unitIds = array();
 
 		foreach ( $this->events->upcoming() as $event ) {
+			if ( null !== $coffeedates && $event->isCoffeedate() !== $coffeedates ) {
+				continue; // Shortcode mit art="coffeedate" bzw. art="veranstaltung"
+			}
 			$eventMonth = substr( $event->startsAt, 0, 7 );
 			$eventUnit  = $this->events->unitIdOf( $event->postId );
 

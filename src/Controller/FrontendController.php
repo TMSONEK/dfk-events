@@ -168,7 +168,7 @@ class FrontendController {
 
 	/**
 	 * Shortcode für Elementor und den WordPress-Editor:
-	 * [dfk_veranstaltungen ansicht="liste|slider" anzahl="8" veranstalter="<MV-Nummer oder Name>" filter="ja|nein" link="<Adresse der Listenseite>"]
+	 * [dfk_veranstaltungen ansicht="liste|slider" anzahl="8" veranstalter="<MV-Nummer oder Name>" art="alle|coffeedate|veranstaltung" filter="ja|nein" link="<Adresse der Listenseite>"]
 	 */
 	public function shortcode( mixed $atts ): string {
 		$atts = shortcode_atts(
@@ -176,6 +176,7 @@ class FrontendController {
 				'ansicht'      => 'liste',
 				'anzahl'       => 0,
 				'veranstalter' => '',
+				'art'          => 'alle',
 				'filter'       => 'ja',
 				'link'         => '',
 			),
@@ -187,17 +188,22 @@ class FrontendController {
 		if ( '' !== $atts['veranstalter'] && 0 === $fixedUnit ) {
 			return current_user_can( 'edit_posts' ) ? '<p><strong>DFK Events:</strong> Veranstalter „' . esc_html( $atts['veranstalter'] ) . '“ nicht gefunden.</p>' : '';
 		}
-		$limit = max( 0, (int) $atts['anzahl'] );
+		$limit       = max( 0, (int) $atts['anzahl'] );
+		$coffeedates = match ( $atts['art'] ) {
+			'coffeedate'    => true,
+			'veranstaltung' => false,
+			default         => null,
+		};
 		$this->enqueueAssets( 'slider' === $atts['ansicht'] );
 
 		if ( 'slider' === $atts['ansicht'] ) {
-			$view            = $this->listView( '', $fixedUnit, true, '' );
+			$view            = $this->listView( '', $fixedUnit, true, '', $coffeedates );
 			$view['cards']   = array_slice( $view['cards'], 0, $limit ?: 8 );
 			$view['moreUrl'] = $atts['link'] ? esc_url_raw( $atts['link'] ) : (string) get_post_type_archive_link( Plugin::POST_TYPE );
 			$template        = 'event-slider.php';
 		} else {
 			list( $month, $unitId ) = $this->readFilter();
-			$view                   = $this->listView( $month, $fixedUnit ?: $unitId, $fixedUnit > 0, (string) get_permalink() );
+			$view                   = $this->listView( $month, $fixedUnit ?: $unitId, $fixedUnit > 0, (string) get_permalink(), $coffeedates );
 			$view['showFilter']     = 'nein' !== $atts['filter'];
 			if ( $limit ) {
 				$view['cards'] = array_slice( $view['cards'], 0, $limit );
@@ -240,8 +246,8 @@ class FrontendController {
 	 *
 	 * @param bool $unitFixed Veranstalter ist vorgegeben (Shortcode), dann keine Auswahl im Filter
 	 */
-	private function listView( string $month, int $unitId, bool $unitFixed, string $actionUrl ): array {
-		$overview = $this->service->overview( $month, $unitId );
+	private function listView( string $month, int $unitId, bool $unitFixed, string $actionUrl, ?bool $coffeedates = null ): array {
+		$overview = $this->service->overview( $month, $unitId, $coffeedates );
 		$units    = $this->events->units();
 		$booked   = $this->registrations->bookedSeats( array_map( fn( $item ) => $item['event']->postId, $overview['events'] ) );
 		$now      = Database::now();
