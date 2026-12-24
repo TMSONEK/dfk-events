@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DFK Events
  * Description: Veranstaltungen, Anmeldungen und Wartelisten des DFK.
- * Version: 0.1.0
+ * Version: 0.9.0
  * Requires PHP: 8.1
  * Author: SONEK
  */
