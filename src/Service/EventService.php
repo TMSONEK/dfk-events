@@ -143,6 +143,10 @@ class EventService {
 		}
 
 		$costAmount = $this->toAmount( $input['cost_amount'] ?? '' );
+		$isPaid     = $input['is_paid'] || null !== $costAmount;
+		// Wird die Veranstaltung kostenpflichtig, kommen die Stornobedingungen automatisch dazu; abwählen geht danach (Issue #2).
+		$wasPaid          = (bool) $this->events->find( $postId )?->isPaid;
+		$showCancellation = $input['show_cancellation'] || ( $isPaid && ! $wasPaid );
 
 		$saved = $this->events->save(
 			new Event(
@@ -164,9 +168,10 @@ class EventService {
 				showSeats: $input['show_seats'],
 				showMediaNotice: $input['show_media_notice'],
 				// Wer Kosten verlangt, wickelt über die DFK-Kompetenz GmbH ab (Vorgabe Herr Krekels, 22.12.2026).
-				isPaid: $input['is_paid'] || null !== $costAmount,
+				isPaid: $isPaid,
 				costAmount: $costAmount,
 				costNote: null === $costAmount ? '' : $input['cost_note'],
+				showCancellation: $showCancellation,
 				extraFields: $this->extraFields( $postId, $input )['fields'],
 				slotMinutes: $isCoffeedate ? (int) $input['slot_minutes'] : null,
 				slots: $isCoffeedate ? $this->slots( $input ) : array(),
@@ -320,6 +325,7 @@ class EventService {
 				'is_paid'                 => false,
 				'cost_amount'             => '',
 				'cost_note'               => '',
+				'show_cancellation'       => false,
 			)
 		);
 	}

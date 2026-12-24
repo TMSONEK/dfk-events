@@ -16,7 +16,7 @@ Menü **DFK Events › Neue Veranstaltung**.
    - **Anmeldeschluss**: nur ein Datum, gilt bis 23:59 Uhr. Spätestens mit dem Beginn ist die Anmeldung geschlossen. Leer = Anmeldung bis zum Beginn.
    - **Maximale Teilnehmerzahl** (leer = unbegrenzt) und **Personen je Buchung**.
    - **Warteliste, wenn ausgebucht**: Ist sie aus, nimmt die Veranstaltung bei „ausgebucht“ keine Anmeldungen mehr an.
-   - **Kostenbeitrag**: Betrag in Euro pro Person, z. B. `5` oder `12,50`. Darunter optional eine Ergänzung, z. B. „Gäste 35 €“. Mit Kostenbeitrag läuft die Veranstaltung immer über die DFK-Kompetenz GmbH: Der Haken wird beim Speichern automatisch gesetzt, und auf der Seite erscheint der passende Hinweis. Stornobedingungen bitte in die Beschreibung schreiben.
+   - **Kostenbeitrag**: Betrag in Euro pro Person, z. B. `5` oder `12,50`. Darunter optional eine Ergänzung, z. B. „Gäste 35 €“. Mit Kostenbeitrag läuft die Veranstaltung immer über die DFK-Kompetenz GmbH: Der Haken wird beim Speichern automatisch gesetzt, und auf der Seite erscheint der passende Hinweis. Dann wird auch **Stornobedingungen anzeigen** angehakt (zentraler Standardtext). Passt er nicht, Haken entfernen und eigene Bedingungen in die Beschreibung schreiben.
    - **Hinweis zu Foto- und Filmaufnahmen**: ist standardmäßig an.
    - **Zusatzfelder** (optional): weitere Fragen im Anmeldeformular, z. B. Essenswunsch. Bitte keine sensiblen Daten wie Ausweisnummern abfragen.
 5. **Veröffentlichen.** Fehlt etwas, zeigt WordPress oben eine Meldung, und die Veranstaltung bleibt Entwurf.
@@ -81,4 +81,4 @@ Alle Einstellungen: [shortcodes.md](shortcodes.md).
 
 ## Texte ändern
 
-Mailtexte, Absender, der Fotohinweis, der Hinweis zur DFK-Kompetenz GmbH und die Datenschutzeinwilligung stehen zentral in der Tabelle `dfk_settings`. Sie gelten für alle Veranstaltungen und werden nicht in der Maske gepflegt. Die Mailtexte und ihre Platzhalter stehen in [mailtexte.md](mailtexte.md).
+Mailtexte, Absender, der Fotohinweis, der Hinweis zur DFK-Kompetenz GmbH, die Stornobedingungen und die Datenschutzeinwilligung stehen zentral in der Tabelle `dfk_settings`. Sie gelten für alle Veranstaltungen und werden nicht in der Maske gepflegt. Die Mailtexte und ihre Platzhalter stehen in [mailtexte.md](mailtexte.md).

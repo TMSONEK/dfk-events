@@ -559,11 +559,13 @@
 	}
 }
 
-.dfk-media-notice p {
+.dfk-media-notice p,
+.dfk-cancellation-notice p {
 	margin: 0 0 8px;
 }
 
-.dfk-media-notice {
+.dfk-media-notice,
+.dfk-cancellation-notice {
 	margin: 24px 0;
 	font-size: 0.9rem;
 }

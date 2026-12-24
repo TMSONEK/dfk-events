@@ -160,8 +160,10 @@ defined( 'ABSPATH' ) || exit;
 				<span class="description">Leer = kostenfrei.</span>
 			</p>
 			<p><input type="text" class="regular-text" maxlength="200" name="dfk_event[cost_note]" value="<?php echo esc_attr( $input['cost_note'] ); ?>" aria-label="Ergänzung zum Kostenbeitrag" placeholder="Ergänzung, z. B. Gäste 35 €"></p>
-			<p><label><input type="checkbox" name="dfk_event[is_paid]" <?php checked( $input['is_paid'] ); ?>> Abwicklung über die DFK-Kompetenz GmbH</label></p>
-			<p class="description">Mit Kostenbeitrag immer (Vorgabe der Geschäftsführung), der Haken wird dann beim Speichern gesetzt. Stornobedingungen bitte in die Beschreibung schreiben.</p>
+			<p><label><input type="checkbox" id="dfk-is-paid" name="dfk_event[is_paid]" <?php checked( $input['is_paid'] ); ?>> Abwicklung über die DFK-Kompetenz GmbH</label></p>
+			<p class="description">Mit Kostenbeitrag immer (Vorgabe der Geschäftsführung), der Haken wird dann beim Speichern gesetzt.</p>
+			<p><label><input type="checkbox" id="dfk-show-cancellation" name="dfk_event[show_cancellation]" <?php checked( $input['show_cancellation'] ); ?>> Stornobedingungen anzeigen</label></p>
+			<p class="description">Zentraler Standardtext. Wird automatisch angehakt, sobald die Veranstaltung kostenpflichtig wird, und lässt sich abwählen.</p>
 		</td>
 	</tr>
 	<tr>

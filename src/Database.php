@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 class Database {
 
 	// 1: Tabellen, 2: Startwerte für Texte und Einstellungen
-	private const VERSION = 10;
+	private const VERSION = 11;
 	private const OPTION  = 'dfk_events_db_version';
 
 	/** Absender der Mails (Captain, 18.12.2026) */
@@ -74,6 +74,8 @@ class Database {
 			'contact_email'                  => '',
 			'media_notice'                   => self::MEDIA_NOTICE,
 			'paid_notice'                    => 'Diese Veranstaltung wird über die DFK-Kompetenz GmbH als Servicegesellschaft des Verbandes abgewickelt.',
+			// Vorläufiger Standardsatz, die genauen Stornobedingungen folgen (Issue #2)
+			'cancellation_notice'            => 'Bitte beachten Sie: Nach dem Anmeldeschluss ist eine kostenlose Absage oder Stornierung leider nicht mehr möglich. Der Kostenbeitrag wird auch fällig, wenn Sie nach der verbindlichen Anmeldebestätigung absagen oder der Veranstaltung fernbleiben und kein Ersatz für Sie gefunden werden kann.',
 			'consent_text'                   => self::CONSENT_TEXT,
 			'purge_days'                     => '30',
 			'coffeedate_mail_to'             => 'essen@dfk.eu', // Coffeedate-Buchungen gehen nur an den DFK, nicht an die buchende Person
@@ -235,6 +237,7 @@ class Database {
 			is_paid tinyint(1) NOT NULL DEFAULT 0,
 			cost_amount decimal(8,2) NULL,
 			cost_note varchar(200) NULL,
+			show_cancellation tinyint(1) NOT NULL DEFAULT 0,
 			extra_fields json NULL,
 			slot_minutes smallint(5) unsigned NULL,
 			slots json NULL,

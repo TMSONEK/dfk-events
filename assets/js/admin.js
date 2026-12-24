@@ -12,6 +12,24 @@ if ( format ) {
 	toggleOnline();
 }
 
+// Wird die Veranstaltung kostenpflichtig, Stornobedingungen gleich mit anhaken (abwählbar).
+const cancellation = document.getElementById( 'dfk-show-cancellation' );
+const costAmount = document.getElementById( 'dfk-cost-amount' );
+const isPaid = document.getElementById( 'dfk-is-paid' );
+
+if ( cancellation && costAmount && isPaid ) {
+	let paid = costAmount.value.trim() !== '' || isPaid.checked;
+	const update = () => {
+		const now = costAmount.value.trim() !== '' || isPaid.checked;
+		if ( now && ! paid ) {
+			cancellation.checked = true;
+		}
+		paid = now;
+	};
+	costAmount.addEventListener( 'input', update );
+	isPaid.addEventListener( 'change', update );
+}
+
 // Neuer Ort, neuer Veranstalter: direkt in der Maske anlegen und auswählen, ohne die Eingaben zu verlieren.
 document.querySelectorAll( '.dfk-quick' ).forEach( ( panel ) => {
 	const open = document.querySelector( `[data-panel="${ panel.id }"]` );

@@ -20,6 +20,7 @@ Eine kleine Schlüssel-Wert-Tabelle `wp_dfk_settings` enthält **alle** Texte un
 | `contact_email` | zentrale Kontaktadresse (Box „Veranstalter“, Fallback) |
 | `media_notice` | Hinweis zu Foto- und Filmaufnahmen |
 | `paid_notice` | Hinweis bei kostenpflichtigen Veranstaltungen (DFK-Kompetenz GmbH) |
+| `cancellation_notice` | Stornobedingungen (vorläufiger Standardsatz, Issue #2) |
 | `purge_days` | Bereinigungsfrist in Tagen (Standard 30) |
 
 - **Mails als reiner Text** mit Platzhaltern (siehe [mailtexte.md](../mailtexte.md)).

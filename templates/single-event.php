@@ -67,6 +67,10 @@ the_post(); // für the_content()
 				<p class="dfk-paid-notice"><strong><?php echo esc_html( $view['paidNotice'] ); ?></strong></p>
 			<?php endif; ?>
 
+			<?php if ( $view['cancellation'] ) : ?>
+				<div class="dfk-cancellation-notice"><?php echo make_clickable( wpautop( esc_html( $view['cancellation'] ) ) ); ?></div>
+			<?php endif; ?>
+
 			<?php if ( $view['availability'] ) : ?>
 				<div id="anmeldung" class="dfk-registration">
 					<p class="dfk-availability"><?php echo esc_html( $view['availability'] ); ?></p>

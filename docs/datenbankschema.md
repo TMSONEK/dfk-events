@@ -59,6 +59,7 @@ Taxonomie dfk_unit                    Veranstalter (aus MV T_Veranstalter)
 | `is_paid` | TINYINT(1) NOT NULL DEFAULT 0 | kostenpflichtig: Hinweis auf die DFK-Kompetenz GmbH anzeigen; Migration 9, freigegeben 21.12.2026 |
 | `cost_amount` | DECIMAL(8,2) NULL | Kostenbeitrag in Euro je Person, NULL = kostenfrei; setzt `is_paid` (Vorgabe Herr Krekels); Migration 10, freigegeben 22.12.2026 |
 | `cost_note` | VARCHAR(200) NULL | freiwillige Ergänzung zum Kostenbeitrag, z. B. „Gäste 35 €“; Migration 10 |
+| `show_cancellation` | TINYINT(1) NOT NULL DEFAULT 0 | Stornobedingungen anzeigen (Text `cancellation_notice`); wird beim Wechsel zu kostenpflichtig gesetzt, abwählbar; Migration 11 (Issue #2, 23.12.2026) |
 | `extra_fields` | JSON NULL | Definition der Zusatzfelder (siehe 3.3) |
 | `slot_minutes` | SMALLINT UNSIGNED NULL | Coffeedate: Dauer je Termin, NULL = normale Veranstaltung; Migration 8, freigegeben 21.12.2026 |
 | `slots` | JSON NULL | Coffeedate: Terminbeginne, aufsteigend; Migration 8 |

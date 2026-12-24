@@ -29,6 +29,7 @@ class Event {
 		public readonly bool $isPaid = false, // kostenpflichtig: nur Hinweis auf die DFK-Kompetenz GmbH, keine Abrechnung (ADR 0001)
 		public readonly ?float $costAmount = null, // Kostenbeitrag in Euro je Person, null = keiner
 		public readonly string $costNote = '', // freiwillige Ergänzung, z. B. „Gäste 35 €“
+		public readonly bool $showCancellation = false, // Stornobedingungen anzeigen (zentraler Text)
 		/** Zusatzfelder, je Feld: key, label, type, scope, required, options, hidden (siehe ExtraFields) */
 		public readonly array $extraFields = array(),
 		public readonly ?int $slotMinutes = null, // Dauer je Termin; null = kein Coffeedate

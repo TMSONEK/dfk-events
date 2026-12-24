@@ -372,6 +372,7 @@ class FrontendController {
 			'mediaNotice'   => $mediaNotice,
 			'paidNotice'    => $event->isPaid ? $this->settings->get( 'paid_notice' ) : '',
 			'cost'          => $event->costText(),
+			'cancellation'  => $event->showCancellation ? $this->settings->get( 'cancellation_notice' ) : '',
 			'address'       => $mapQuery ? $this->locationLines( $event, $venue ) : array(),
 			'directions'    => $venue ? $venue->directions : '',
 			'mapEmbed'      => $mapQuery ? 'https://maps.google.com/maps?q=' . rawurlencode( $mapQuery ) . '&z=15&output=embed' : '',
