@@ -208,6 +208,7 @@ class EventAdminController {
 			'cb'                           => $columns['cb'],
 			'title'                        => 'Titel',
 			'dfk_start'                    => 'Beginn',
+			'dfk_closes'                   => 'Anmeldeschluss',
 			'dfk_venue'                    => 'Ort',
 			'taxonomy-' . Plugin::TAXONOMY => 'Veranstalter',
 			'dfk_status'                   => 'Status',
@@ -228,6 +229,16 @@ class EventAdminController {
 					echo esc_html( $start->format( 'd.m.Y' ) . ', ganztägig' );
 				} else {
 					echo esc_html( $start->format( 'd.m.Y, H:i' ) . ' Uhr' );
+				}
+				break;
+
+			case 'dfk_closes':
+				if ( ! $event->registrationEnabled ) {
+					echo 'keine Anmeldung';
+				} elseif ( $event->registrationClosesAt ) {
+					echo esc_html( ( new \DateTimeImmutable( $event->registrationClosesAt ) )->format( 'd.m.Y' ) );
+				} else {
+					echo '–';
 				}
 				break;
 
